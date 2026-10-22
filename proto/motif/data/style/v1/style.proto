@@ -58,7 +58,7 @@ message Opacity {
 message LineStyle {
   option (motif.extension.v1.message).component = 57;
 
-  // On-paper line width, in millimeters.
+  // Stroke width in logical screen pixels when no pen is selected.
   float width = 1;
 
   // Optional integer pen index (Revit-style). When set, the renderer resolves
@@ -124,9 +124,21 @@ message LinePatternElement {
     option (buf.validate.oneof).required = true;
 
     // A drawn (on) segment; printed-paper length in millimeters.
-    float dash = 1 [(buf.validate.field).float = {gt: 0}];
+    float dash = 1 [
+      (buf.validate.field).float = {gt: 0},
+      (motif.extension.v1.field).quantity = {
+        type: "motif.data.quantity.v1.PaperLength"
+        decimal_exponent: -3
+      }
+    ];
     // An undrawn (off) segment; printed-paper length in millimeters.
-    float space = 2 [(buf.validate.field).float = {gt: 0}];
+    float space = 2 [
+      (buf.validate.field).float = {gt: 0},
+      (motif.extension.v1.field).quantity = {
+        type: "motif.data.quantity.v1.PaperLength"
+        decimal_exponent: -3
+      }
+    ];
     // A dot marker. Carries no length; drawn at the line's width.
     Dot dot = 3;
   }

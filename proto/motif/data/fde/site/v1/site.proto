@@ -23,16 +23,16 @@ message SiteContextRoot {
 
   // Query/cull bounding box in project shared meters (east, north). This field
   // is the minimum east (x) coordinate of the box.
-  double bbox_min_x = 3;
+  double bbox_min_x = 3 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // Minimum north (y) coordinate of the query/cull bounding box, in project
   // shared meters.
-  double bbox_min_y = 4;
+  double bbox_min_y = 4 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // Maximum east (x) coordinate of the query/cull bounding box, in project
   // shared meters.
-  double bbox_max_x = 5;
+  double bbox_max_x = 5 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // Maximum north (y) coordinate of the query/cull bounding box, in project
   // shared meters.
-  double bbox_max_y = 6;
+  double bbox_max_y = 6 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
 }
 
 // An OSM highway way — metadata only.
@@ -62,7 +62,7 @@ message SiteBuilding {
   // The OSM way id.
   uint64 osm_way_id = 1;
   // The building height, in meters, when known.
-  optional double height_m = 2;
+  optional double height_m = 2 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // The OSM `name` tag, when present.
   optional string name = 3;
 }
@@ -76,21 +76,21 @@ message SiteRasterGround {
 
   // Corner coordinates of the ground quad, in shared meters. This field is the
   // east (x) coordinate of corner 0.
-  double corner_0_x = 1;
+  double corner_0_x = 1 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // North (y) coordinate of corner 0 of the ground quad, in shared meters.
-  double corner_0_y = 2;
+  double corner_0_y = 2 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // East (x) coordinate of corner 1 of the ground quad, in shared meters.
-  double corner_1_x = 3;
+  double corner_1_x = 3 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // North (y) coordinate of corner 1 of the ground quad, in shared meters.
-  double corner_1_y = 4;
+  double corner_1_y = 4 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // East (x) coordinate of corner 2 of the ground quad, in shared meters.
-  double corner_2_x = 5;
+  double corner_2_x = 5 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // North (y) coordinate of corner 2 of the ground quad, in shared meters.
-  double corner_2_y = 6;
+  double corner_2_y = 6 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // East (x) coordinate of corner 3 of the ground quad, in shared meters.
-  double corner_3_x = 7;
+  double corner_3_x = 7 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // North (y) coordinate of corner 3 of the ground quad, in shared meters.
-  double corner_3_y = 8;
+  double corner_3_y = 8 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // Identifier of the baked texture asset.
   optional bytes texture_asset_id = 9;
   // The slippy-map zoom level the mosaic was baked at.

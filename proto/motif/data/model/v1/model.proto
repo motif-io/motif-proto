@@ -149,13 +149,13 @@ message LevelExtent {
   option (motif.extension.v1.message).component = 62;
 
   // East-west span, in meters.
-  double width = 1;
+  double width = 1 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // North-south span, in meters.
-  double depth = 2;
+  double depth = 2 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // X coordinate of the level's center, in world meters.
-  double center_x = 3;
+  double center_x = 3 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
   // Y coordinate of the level's center, in world meters.
-  double center_y = 4;
+  double center_y = 4 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
 }
 
 // A marker component identifying a default workplane.
@@ -418,7 +418,7 @@ message ResolvedWallSweepInputs {
   // - In `levelAbove` mode:
   //   `top_level_elev - base_level_elev - base_offset + top_offset`.
   // - In `unattachedUp` mode: `top_offset`.
-  double height = 2;
+  double height = 2 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
 }
 
 // A component which defines a set of exposed parameters.
