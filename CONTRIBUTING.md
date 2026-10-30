@@ -434,3 +434,14 @@ fetch before you trust the result.
 
 Other tasks: `mise run next-id`, `mise run check-id-gaps` and
 `mise run check-reserved-ids` (all described above), and `mise tasks` to list everything.
+
+### Publishing
+
+On every merge to `main`, CI publishes the module to the Buf Schema Registry as
+[`buf.build/motif/platform`](https://buf.build/motif/platform)
+(`.github/workflows/buf.yaml`).
+
+The `Schema S3` workflow (`.github/workflows/schema-s3.yaml`) then builds the
+module as a `FileDescriptorSet` and writes it to S3, where Motif runtime services
+load the schema from. Each object carries the BSR commit it was built from in its
+`bsr-commit` metadata.
