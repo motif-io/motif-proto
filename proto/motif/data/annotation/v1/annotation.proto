@@ -73,6 +73,13 @@ message TextAnnotation {
     gte: 0
     finite: true
   }];
+  // How far in from the text's left margin the marker of every list item
+  // sits, in meters on paper, held constant across view scales. Unset draws
+  // the built-in indent, which follows the lettering height.
+  optional float tab_size = 11 [(buf.validate.field).float = {
+    gt: 0
+    finite: true
+  }];
 }
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.
