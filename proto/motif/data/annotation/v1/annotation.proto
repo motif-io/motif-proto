@@ -56,6 +56,15 @@ message TextAnnotation {
     gte: 0
     lte: 1
   }];
+  // How far out from the box every leader's elbow sits, in meters on paper,
+  // held constant across view scales. The distance is measured along the box's
+  // own horizontal from the point the leader meets the box; each leader's
+  // `elbow` then gives only the side of the box it leaves from and its height.
+  // Unset leaves each leader's `elbow` where it is stored.
+  optional float shoulder_length = 10 [(buf.validate.field).float = {
+    gte: 0
+    finite: true
+  }];
 }
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.

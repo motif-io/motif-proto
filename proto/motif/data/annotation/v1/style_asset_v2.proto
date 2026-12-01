@@ -103,6 +103,12 @@ message TextAnnotationStyleAssetV2 {
   ArrowheadStylePart arrowhead = 6;
   // The leaders' line. Each property it leaves unset is the shape border's.
   motif.data.style.v1.LineStylePart leader_line = 7;
+  // How far out from the box the leaders' elbows sit, in millimetres on paper,
+  // held constant across view scales.
+  optional float shoulder_length_mm = 8 [(buf.validate.field).float = {
+    gte: 0
+    finite: true
+  }];
 }
 
 // The style assets a placed text annotation draws with. Lives beside
