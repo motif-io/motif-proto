@@ -1009,13 +1009,13 @@ message TessellateShapeBehavior {
   ];
 }
 
-// B-rep geometry.
+// Boundary-representation (B-rep) geometry stored on a model entity.
 //
-// `bodies` carries one OCCT BRepTools binary payload per body in the shape.
+// This component is internal to Motif. External callers should not write it.
 message Shape {
   option (motif.extension.v1.message).component = 94;
 
-  // One OCCT BRepTools binary payload per body.
+  // One opaque payload per body.
   repeated bytes bodies = 1;
 }
 
