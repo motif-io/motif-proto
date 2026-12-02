@@ -174,6 +174,48 @@ message Mesh {
   repeated motif.data.graphics.v1.Geometry data = 1;
 }
 
+// Axis-aligned bounding box of a Mesh's vertex positions, in the mesh's local
+// space (the same coordinates as its geometry buffers, before any entity
+// transform is applied).
+//
+// The box covers every Geometry in Mesh.data together. For an indexed Geometry
+// it covers only the positions its index sequence references, so vertices no
+// index uses are excluded. A non-indexed Geometry covers all of its positions.
+// For 2D positions, which lie in the local Z=0 plane, min_z and max_z are 0.
+//
+// It lives on the same entity as its Mesh and is written in the same changeset,
+// so clients can read the bounds of many meshes, including the meshes that
+// Instance components resolve to, without downloading geometry. The writer must
+// rewrite this component whenever the Mesh changes; the platform does not
+// enforce that.
+//
+// A missing component does not mean the Mesh is empty. A Mesh with no vertices
+// has no bounds, and so does a Mesh written before this component existed.
+// Readers that need bounds must fall back to the Mesh geometry when it is
+// missing.
+message MeshBounds {
+  option (motif.extension.v1.message).component = 269;
+
+  option (buf.validate.message).cel = {
+    id: "mesh_bounds.min_le_max"
+    message: "min must be less than or equal to max on every axis"
+    expression: "this.min_x <= this.max_x && this.min_y <= this.max_y && this.min_z <= this.max_z"
+  };
+
+  // Minimum X of the box, in mesh-local coordinates.
+  double min_x = 1 [(buf.validate.field).double.finite = true];
+  // Minimum Y of the box, in mesh-local coordinates.
+  double min_y = 2 [(buf.validate.field).double.finite = true];
+  // Minimum Z of the box, in mesh-local coordinates.
+  double min_z = 3 [(buf.validate.field).double.finite = true];
+  // Maximum X of the box, in mesh-local coordinates.
+  double max_x = 4 [(buf.validate.field).double.finite = true];
+  // Maximum Y of the box, in mesh-local coordinates.
+  double max_y = 5 [(buf.validate.field).double.finite = true];
+  // Maximum Z of the box, in mesh-local coordinates.
+  double max_z = 6 [(buf.validate.field).double.finite = true];
+}
+
 // A single scalar value of one of several primitive types.
 message ScalarValue {
   // The scalar value.
