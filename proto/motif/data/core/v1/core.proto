@@ -186,8 +186,9 @@ message Mesh {
 // It lives on the same entity as its Mesh and is written in the same changeset,
 // so clients can read the bounds of many meshes, including the meshes that
 // Instance components resolve to, without downloading geometry. The writer must
-// rewrite this component whenever the Mesh changes; the platform does not
-// enforce that.
+// rewrite this component whenever the Mesh changes, and remove it when the Mesh
+// is removed or no longer has any positions that contribute to the box (for
+// example, when Mesh.data becomes empty); the platform does not enforce that.
 //
 // A missing component does not mean the Mesh is empty. A Mesh with no vertices
 // has no bounds, and so does a Mesh written before this component existed.
