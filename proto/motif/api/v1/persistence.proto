@@ -186,7 +186,7 @@ message Component {
 
 // An entity and the set of component changes that apply to it.
 message Entity {
-  // The Entity ID this change applies to (`UUIDv4`).
+  // The Entity ID (UUID) this change applies to.
   // Entity IDs are only unique within a model; different models can use the same entity IDs.
   // If you need to attach components to a model itself (e.g. for the name of the model), use
   // 00000000-0000-4000-8000-000000000000
