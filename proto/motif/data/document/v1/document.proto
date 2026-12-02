@@ -3,7 +3,11 @@ syntax = "proto3";
 // Component types for storing documents in Motif.
 package motif.data.document.v1;
 
+import "buf/validate/validate.proto";
+import "motif/data/auxiliary/v1/source.proto";
+import "motif/data/core/v1/core.proto";
 import "motif/extension/v1/options.proto";
+import "motif/extension/v1/reference.proto";
 
 // A marker component indicating a model contains documents for the project.
 //
@@ -36,4 +40,60 @@ message DocumentStore {
 // lives in a model marked with `DocumentStore`.
 message Document {
   option (motif.extension.v1.message).component = 167;
+}
+
+// The pages of a document, rendered into a single representation. `index` gives
+// the byte range of each page within `pages`.
+//
+// The pages are not stored here, and they do not replace the document's content.
+// `pages` names a translation of that content into other formats, such as PNG
+// or SVG renderings of a PDF's pages. The original stays in the document's
+// `motif.data.core.v1.Representation`.
+message DocumentPages {
+  option (motif.extension.v1.message).component = 271;
+
+  // Mark the data as auxiliary.
+  option (motif.extension.v1.message).auxiliary = {};
+
+  // The representation holding all of the pages. Required.
+  motif.extension.v1.RepresentationReference pages = 1 [(buf.validate.field).required = true];
+
+  // The location of each page within the pages. A page that is stored in more
+  // than one format has one entry per format. At least one.
+  repeated PageIndex index = 2 [(buf.validate.field).repeated.min_items = 1];
+
+  // The height of the pages, in pixels. All pages share the
+  // height of the first page. Required.
+  uint32 height = 3 [(buf.validate.field).uint32.gt = 0];
+
+  // The width of the pages, in pixels. All pages share the width
+  // of the first page. Required.
+  uint32 width = 4 [(buf.validate.field).uint32.gt = 0];
+
+  // How the pages were generated.
+  optional motif.data.auxiliary.v1.Source source = 5;
+
+  // The location of one page, in one format, within pages.
+  message PageIndex {
+    option (buf.validate.message).cel = {
+      id: "page_index.end_not_before_start"
+      message: "end must not be before start"
+      expression: "this.end >= this.start"
+    };
+
+    // The page number, counting from 1. Required.
+    uint32 number = 1 [(buf.validate.field).uint32.gt = 0];
+
+    // The offset in pages of the first byte of the page.
+    uint64 start = 2;
+
+    // The offset in pages of the last byte of the page. The range
+    // `start` through `end` is inclusive.
+    uint64 end = 3;
+
+    // The file format of the page.
+    motif.data.core.v1.MimeType file_format = 4 [(buf.validate.field).enum = {
+      not_in: [0]
+    }];
+  }
 }

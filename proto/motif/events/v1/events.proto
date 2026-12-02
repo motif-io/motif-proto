@@ -787,6 +787,7 @@ message JobNotification {
   // by this notification.
   oneof kind {
     IfcImportJob ifc_import = 10;
+    PdfImportJob pdf_import = 11;
   }
 }
 
@@ -797,6 +798,13 @@ message IfcImportJob {
   // succeeded job, and on a failed job only when the model exists in the
   // project but was not placed.
   optional bytes model_id = 1 [(buf.validate.field).bytes.len = 16];
+}
+
+// An import of a PDF file, which adds auxiliary data to the existing entity
+// that holds the file.
+message PdfImportJob {
+  // The entity the import was started on, a 16-byte UUID. Required.
+  bytes entity_id = 1 [(buf.validate.field).bytes.len = 16];
 }
 
 // The state of a job. `JOB_STATUS_UNSPECIFIED` is never published on the wire.
