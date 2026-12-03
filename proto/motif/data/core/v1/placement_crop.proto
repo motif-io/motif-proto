@@ -26,7 +26,7 @@ message PlacementCrop {
   // boundary trace is finite and lies inside [0, 1] on both axes, not just
   // that its endpoints do. Loops must close, have nonzero area, and not
   // self-intersect. Holes must have opposite winding to the exterior, lie
-  // within it, and not intersect any boundary. Proto validation does not
-  // enforce these geometric conditions.
+  // strictly inside it, and be pairwise disjoint: they cannot touch, overlap,
+  // or nest. Proto validation does not enforce these geometric conditions.
   motif.data.geometry.v1.ClosedRegion2D region = 1 [(buf.validate.field).required = true];
 }
