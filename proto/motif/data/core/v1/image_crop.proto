@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package motif.data.core.v1;
+
+import "buf/validate/validate.proto";
+import "motif/extension/v1/options.proto";
+
+// Non-destructive rectangular crop of a placed raster image.
+//
+// Lives on the placing entity, not the shared image asset. Coordinates are
+// relative to the original image, with (0, 0) at its upper-left corner, U
+// increasing to the right, and V increasing down. The rectangle follows the
+// image's own axes, regardless of its placement or rotation.
+//
+// An absent component shows the full image. Removing the crop does not change
+// the source image or the full-image extent stored in Placement2d.
+message ImageCrop {
+  option (motif.extension.v1.message).component = 270;
+
+  option (buf.validate.message).cel = {
+    id: "image_crop.positive_area"
+    message: "the crop must have positive width and height"
+    expression: "this.min_u < this.max_u && this.min_v < this.max_v"
+  };
+
+  // Left edge, as a fraction of the original image width.
+  double min_u = 1 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+    finite: true
+  }];
+
+  // Top edge, as a fraction of the original image height.
+  double min_v = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+    finite: true
+  }];
+
+  // Right edge, as a fraction of the original image width.
+  double max_u = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+    finite: true
+  }];
+
+  // Bottom edge, as a fraction of the original image height.
+  double max_v = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+    finite: true
+  }];
+}
