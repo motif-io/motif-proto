@@ -88,9 +88,10 @@ message TextAnnotationStyleAssetV2 {
     gte: 0
     finite: true
   }];
-  // The distance between tab stops, in millimetres on paper, held constant
-  // across view scales. It is how far in from the text's left margin the
-  // marker of every list item sits.
+  // How far in from the text's left margin the marker of every list item
+  // sits, in millimetres on paper, held constant across view scales. Only
+  // list markers use this distance: a tab typed into the text does not
+  // advance to it.
   optional float tab_size_mm = 3 [(buf.validate.field).float = {
     gt: 0
     finite: true
