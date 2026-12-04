@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 // Persisted calculation values, input bindings, and execution records.
-package thirdparty.bhom.data.calculation.v1;
+package motif.data.fde.bhom.calculation.v1;
 
 import "motif/extension/v1/options.proto";
 
