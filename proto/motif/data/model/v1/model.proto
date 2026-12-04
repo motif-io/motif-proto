@@ -2431,6 +2431,16 @@ message CustomRegenerateBehavior {
   // The component payload copied onto each member when the function returns a
   // count.
   bytes member_component_data = 7;
+  // The WIT the function was compiled from. The component keeps only the compiled
+  // `function`, so this is what lets the behavior be read back, edited, and
+  // created again. Empty when the behavior was stored without its source.
+  string source_wit = 8;
+  // The WAT the function was compiled from (the `changeprop-regen` func).
+  string source_script = 9;
+  // The program that created the behavior and the entities around it, for
+  // example the source of an agent's `run_frontend_program` call. It is kept so
+  // the whole rig can be run again. Empty when unknown.
+  string source_program = 10;
 }
 
 // A marker component identifying a space's area representation.
