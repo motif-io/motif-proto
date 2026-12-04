@@ -73,6 +73,16 @@ message TextAnnotation {
     gte: 0
     finite: true
   }];
+  // How far in from the text's left margin the marker of every list item
+  // sits, in meters on paper, held constant across view scales. A followed
+  // style that sets a tab size supplies the distance instead. When neither
+  // the followed style nor the annotation sets one, the built-in indent
+  // draws, which follows the lettering height. Only list markers use this
+  // distance: a tab typed into the text does not advance to it.
+  optional float tab_size = 11 [(buf.validate.field).float = {
+    gt: 0
+    finite: true
+  }];
 }
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.
@@ -965,8 +975,10 @@ message TextAnnotationStyleAsset {
     motif.data.style.v1.StyleAssetReference leader_line_style = 11;
     motif.data.style.v1.LineStyleAsset leader_line_properties = 12;
   }
-  // The distance between tab stops, in millimetres on paper, held constant
-  // across view scales.
+  // How far in from the text's left margin the marker of every list item
+  // sits, in millimetres on paper, held constant across view scales. Only
+  // list markers use this distance: a tab typed into the text does not
+  // advance to it.
   optional float tab_size_mm = 13 [(buf.validate.field).float = {
     gt: 0
     finite: true
