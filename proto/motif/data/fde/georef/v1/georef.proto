@@ -50,11 +50,3 @@ message ModelPlacement {
   // Rotation of the model about its origin.
   motif.data.geometry.v1.AxisAngle rotation = 2;
 }
-
-// The orientation of a model relative to true north.
-message ModelOrientation {
-  option (motif.extension.v1.message).component = 81;
-
-  // Rotation from the model's north to true north, in radians.
-  double angle_to_true_north = 1;
-}
