@@ -142,6 +142,14 @@ message LineStylePart {
 //
 // An entity that follows no style carries no such component; a writer removes
 // it instead of storing one with nothing set.
+//
+// Older readers: a reader that predates this component ignores it, even one
+// that resolves V2 styles, and draws the curve with the entity's own Color,
+// Opacity and LineStyle alone. Where the referenced style sets a property to
+// something other than the own value, that reader and one that follows the
+// link draw the curve differently. Writers do not mirror the resolved values
+// into the own components, which stay the layer beneath, so a consumer that
+// needs the same appearance everywhere must read this component.
 message LineStyleLink {
   option (motif.extension.v1.message).component = 272;
 
