@@ -50,7 +50,7 @@ message Document {
 // or SVG renderings of a PDF's pages. The original stays in the document's
 // `motif.data.core.v1.Representation`.
 message DocumentPages {
-  option (motif.extension.v1.message).component = 269;
+  option (motif.extension.v1.message).component = 271;
   option (motif.extension.v1.message).auxiliary = {};
 
   // The representation holding all of the pages. Required.
