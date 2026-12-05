@@ -212,6 +212,12 @@ message Dimension {
     expression: "has(this.circular) == has(this.circular_placement)"
   };
 
+  option (buf.validate.message).cel = {
+    id: "spot_elevation_placement_matches_kind"
+    message: "spot elevation geometry and placement must appear together"
+    expression: "has(this.spot_elevation) == has(this.spot_elevation_placement)"
+  };
+
   // Which curve of the referenced entity a feature anchor evaluates: the
   // entity's own Curve2, an authored boundary segment, or a wall's symbolic
   // thickness-aware derived curves
@@ -558,6 +564,19 @@ message Dimension {
     LabelWitnessLineType label_witness_line_type = 8;
   }
 
+  // A spot elevation of the associated source point, measured along model +Z
+  // from model zero. The point is defined by the companion DimensionSource.
+  message SpotElevationGeometry {}
+
+  // Label displacement from the projected source point, in the owning view's
+  // right and up directions. The source point and its elevation are derived.
+  message SpotElevationPlacement {
+    // Horizontal displacement to the right, in model meters.
+    double right = 1 [(buf.validate.field).double.finite = true];
+    // Vertical displacement up, in model meters.
+    double up = 2 [(buf.validate.field).double.finite = true];
+  }
+
   // The definition geometry.
   oneof kind {
     // Linear-aligned dimension.
@@ -566,6 +585,8 @@ message Dimension {
     AngularGeometry angular = 2;
     // Radius or diameter of the companion's associated circular source.
     CircularGeometry circular = 7;
+    // Signed elevation at the companion's associated point.
+    SpotElevationGeometry spot_elevation = 9;
   }
 
   // How the dimension line is placed.
@@ -577,6 +598,8 @@ message Dimension {
     OwnPlacement own = 3;
     // Source-relative placement for circular geometry only.
     CircularPlacement circular_placement = 8;
+    // View-relative label placement for spot elevation only.
+    SpotElevationPlacement spot_elevation_placement = 10;
     // 4 unallocated. Previously earmarked for a `shared` arm referencing a
     // separate chain record, on the assumption a run would be many
     // two-witness dimensions. `LinearGeometry.anchors` makes a run one
@@ -599,13 +622,14 @@ message Dimension {
   // at most one entry per witness. Entries align with `LinearGeometry.anchors`
   // in insertion order, or `a`, `b` when that list is empty. Empty entries and
   // omitted trailing entries leave origins at their resolved anchors.
-  // Circular dimensions must leave this list empty; nonempty entries are invalid.
+  // Dimensions with non-linear geometry must leave this list empty.
   repeated WitnessOriginOffset witness_origin_offsets = 6;
 
   // Field-number allocation (kind/placement oneofs and top-level fields share
   // this message's number space): 1-2 kind arms; 3-4 placement arms (4
   // unallocated, see the oneof); 5 = style; 6 = witness_origin_offsets;
-  // 7 = circular geometry; 8 = circular placement; future extensions take 9+.
+  // 7 = circular geometry; 8 = circular placement; 9 = spot elevation geometry;
+  // 10 = spot elevation placement. Future extensions take 11+.
   //
   // A projected linear dimension does not take a kind arm of its own: aligned
   // and axis-projected differ only in which direction is measured, which is
@@ -619,7 +643,8 @@ message Dimension {
 // If the owner or compatible circular geometry is unavailable, retain the source
 // identity and authored placement and draw no annotation. A supported complete
 // pair may still be edited or atomically deleted; unavailable geometry does not
-// authorize automatic cleanup.
+// authorize automatic cleanup. For a spot elevation with an unavailable source,
+// retain the record for repair and never display a cached elevation.
 //
 // Incomplete, mismatched, or unsupported pairs must not be drawn, rewritten, or
 // deleted by a reader that cannot interpret them. An operation that cannot preserve
@@ -627,9 +652,16 @@ message Dimension {
 message DimensionSource {
   option (motif.extension.v1.message).component = 240;
 
+  option (buf.validate.message).cel = {
+    id: "boundary_face_point_requires_version_two"
+    message: "boundary face points require reader version 2 or higher"
+    expression: "!has(this.boundary_face_point) || this.min_reader_version >= 2"
+  };
+
   // Minimum version needed to interpret and rewrite BOTH components. Version 1
-  // is the initial circular contract. Increase this whenever a change to either
-  // component adds authored data or semantics an older writer cannot preserve.
+  // is the initial circular contract. Version 2 adds spot elevation on boundary
+  // faces. Increase this when either component gains authored data or semantics
+  // that an older writer cannot preserve.
   // Writers must explicitly set 1 or higher. Unlike contracts that treat unset
   // (0) as the initial version, zero is intentionally invalid for this pair.
   uint32 min_reader_version = 1 [(buf.validate.field).uint32.gte = 1];
@@ -650,6 +682,32 @@ message DimensionSource {
     uint32 reference_id = 1 [(buf.validate.field).uint32.gt = 0];
   }
 
+  // A point on the perimeter of a published extrusion face. The segment
+  // and station identify the point on the boundary profile. The current face
+  // plane must be parallel to that profile; its offset accounts for thickness.
+  // Requires min_reader_version >= 2.
+  message BoundaryFacePoint {
+    option (buf.validate.message).cel = {
+      id: "boundary_face_point_param_matches_station"
+      message: "param must be set exactly when station is PARAM"
+      // CURVE_STATION_PARAM = 4. Use its value for CEL runtime compatibility.
+      expression: "(this.station == 4) == has(this.param)"
+    };
+
+    // The owner's current authored boundary segment.
+    Dimension.BoundarySegmentReference segment = 1 [(buf.validate.field).required = true];
+    // Fixed station on that segment. UNSPECIFIED and NEAREST do not name a point.
+    Dimension.CurveStation station = 2 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0,
+      (buf.validate.field).enum.not_in = 5
+    ];
+    // The native curve parameter when the station is PARAM.
+    optional double param = 3 [(buf.validate.field).double.finite = true];
+    // Owner-local ReferenceGeometry entry ID of the chosen extrusion face.
+    uint32 face_reference_id = 4 [(buf.validate.field).uint32.gt = 0];
+  }
+
   oneof selector {
     option (buf.validate.oneof).required = true;
     // The owner's Curve2. Its stable carrier uses the owner's CoordinateSystem3
@@ -663,6 +721,8 @@ message DimensionSource {
     // baseline carrier and signed sweep. The published cylinder supplies the face's
     // current axis/radius directly, without deriving it from wall thickness.
     PublishedDatum published_datum = 5;
+    // A point on a slab or roof extrusion face perimeter.
+    BoundaryFacePoint boundary_face_point = 6;
   }
 }
 
