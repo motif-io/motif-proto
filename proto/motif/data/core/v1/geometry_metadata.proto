@@ -1,0 +1,286 @@
+syntax = "proto3";
+
+package motif.data.core.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "motif/data/geometry/v1/geometry.proto";
+import "motif/extension/v1/options.proto";
+
+// <add>
+// CPU-side source topology paired with the Mesh on the same logical owner and
+// model snapshot. This component does not change Mesh.data or its ordering.
+//
+// Publish matching available metadata or explicit unavailable in the same
+// changeset as every relevant source, producer-binding or mesh change, including
+// a source change that leaves mesh bytes equal. Component absence is valid for
+// legacy or unprovided metadata; removal is reserved for owner lifecycle teardown.
+//
+// Indices below address only this owner's paired Mesh and metadata tables. They
+// are not entity, model, data or representation references and are not indexed as
+// such. Element identity is local to a geometry entry and snapshot; these records
+// do not establish durable identity across regeneration or between placements.
+message GeometryMetadata {
+  option (motif.extension.v1.message).component = 271;
+
+  // Required semantic format, independent of the Protobuf schema and mesh-key
+  // versions. Format 1 is defined here. Missing, zero or unsupported values
+  // disable acquisition from the entire component while preserving rendering.
+  optional uint32 format_version = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).uint32.gt = 0
+  ];
+
+  // Unavailable is a completed producer result, not pending client preparation.
+  oneof state {
+    option (buf.validate.oneof).required = true;
+
+    Available available = 2;
+    google.protobuf.Empty unavailable = 3;
+  }
+
+  message Available {
+    MeshKey mesh_key = 1 [(buf.validate.field).required = true];
+
+    // Geometry addresses must be unique. Missing tables or unassigned triangles
+    // provide no source-face capability. Empty Mesh.data permits empty tables.
+    repeated GeometryTable geometry_tables = 2;
+  }
+
+  message MeshKey {
+    // Version 1 uses the canonical SHA-256 preimage below. Consumers reject
+    // unsupported versions or covered Mesh fields they cannot interpret.
+    uint32 version = 1 [(buf.validate.field).uint32.gt = 0];
+
+    // Full raw digest, not hexadecimal text or a hash of Protobuf serialization.
+    //
+    // The v1 preimage starts with ASCII "motif.mesh-payload-key" and one zero
+    // byte, u32(1), then u64(Mesh.data count). Integers use little-endian fixed
+    // width; enum values use i32, lengths/counts use u64, and booleans use one
+    // byte (0 or 1). Byte strings are u64(length) followed by the exact bytes.
+    //
+    // In persisted geometry order append topology:i32, encoding:i32,
+    // num_vertices:u32, attribute count:u64, then each attribute in order:
+    // accessor tag:u32 (absent=0, offset=1, index=2), followed by its u32 value
+    // when present; descriptor tag:u32 (absent=0, id=3, name=4), followed by
+    // id:i32 or the length-prefixed UTF-8 name; dimension:u32, data_type:i32,
+    // stride:u32, normalize:bool.
+    //
+    // Append index_metadata presence:bool; when present append accessor tag:u32
+    // (absent=0, offset=1), its u32 value when present, data_type:i32 and
+    // num_indices:u32. Finally append the length-prefixed exact geometry data.
+    //
+    // This binds the complete ordered persisted payload before renderer remaps,
+    // including non-position attributes and their interpretation. Any covered
+    // change needs revalidated/reissued metadata and key or explicit unavailable.
+    // A matching key proves compatibility, not current source attribution.
+    bytes sha256 = 2 [(buf.validate.field).bytes.len = 32];
+  }
+
+  message GeometryTable {
+    // Zero-based index into the paired Mesh.data, including actual emitted-body
+    // ordering when a producer skips a body.
+    uint32 geometry_index = 1;
+
+    // Face IDs are zero-based row indices in this list.
+    repeated FaceRecord faces = 2;
+
+    // Source-edge IDs are zero-based row indices in this separate namespace.
+    repeated SourceEdgeRecord source_edges = 3;
+
+    // Producer-certified segment uses. Preserve duplicated vertices and every
+    // use across seams or material partitions; never weld or infer by proximity.
+    repeated SourceSegment source_segments = 4;
+  }
+
+  message FaceRecord {
+    // Sorted, positive-count, bounded source-triangle ranges. A triangle may
+    // belong to at most one face in the entry. Ranges do not reorder Mesh.data.
+    repeated TriangleRange triangle_ranges = 1;
+
+    // Absence retains finite member-triangle selection without claiming an
+    // analytical surface. Member triangles, including holes, bound the surface.
+    oneof surface {
+      Plane plane = 2;
+      Cylinder cylinder = 3;
+    }
+  }
+
+  message TriangleRange {
+    uint32 first_triangle = 1;
+    uint32 triangle_count = 2 [(buf.validate.field).uint32.gt = 0];
+  }
+
+  // Orientation relative to a supporting plane normal or cylinder radial normal.
+  enum NormalSense {
+    NORMAL_SENSE_UNSPECIFIED = 0;
+    NORMAL_SENSE_FORWARD = 1;
+    NORMAL_SENSE_REVERSED = 2;
+  }
+
+  // All coordinates use finite doubles in the paired mesh's local coordinates
+  // and units. Placement transforms are external. Directions marked unit length
+  // must be validated without silently normalizing malformed source data.
+  message Plane {
+    motif.data.geometry.v1.Point3 origin = 1 [(buf.validate.field).required = true];
+    motif.data.geometry.v1.UnitVector3 normal = 2 [(buf.validate.field).required = true];
+    NormalSense normal_sense = 3 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+  }
+
+  message Cylinder {
+    motif.data.geometry.v1.Point3 axis_origin = 1 [(buf.validate.field).required = true];
+    motif.data.geometry.v1.UnitVector3 axis_direction = 2 [(buf.validate.field).required = true];
+    double radius = 3 [(buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }];
+    NormalSense normal_sense = 4 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+
+    // Only producer-certified finite spans enable axis acquisition.
+    repeated AxisSpan axis_spans = 5;
+  }
+
+  message AxisSpan {
+    option (buf.validate.message).cel = {
+      id: "geometry_metadata.axis_span_order"
+      message: "axis span lower must be less than upper"
+      expression: "this.lower < this.upper"
+    };
+
+    // p(t) = axis_origin + t * axis_direction, with finite lower < upper.
+    double lower = 1 [(buf.validate.field).double.finite = true];
+    double upper = 2 [(buf.validate.field).double.finite = true];
+
+    // Must include the containing cylinder face, which retains target identity.
+    repeated FaceRef side_faces = 3 [(buf.validate.field).repeated.min_items = 1];
+    CapAssociation lower_cap = 4;
+    CapAssociation upper_cap = 5;
+  }
+
+  message CapAssociation {
+    // Faces on the same paired owner and snapshot, checked against actual tables.
+    repeated FaceRef faces = 1 [(buf.validate.field).repeated.min_items = 1];
+
+    // Only an explicit producer-confirmed center enables a center target.
+    // Neither a span endpoint nor a triangle/face centroid implies one.
+    motif.data.geometry.v1.Point3 confirmed_center = 2;
+  }
+
+  message FaceRef {
+    uint32 geometry_index = 1;
+    uint32 face_id = 2;
+  }
+
+  message SourceEdgeRecord {
+    // Invalid or unsupported curve descriptors withhold only that curve
+    // capability; independently validated segment uses and faces remain usable.
+    oneof curve {
+      option (buf.validate.oneof).required = true;
+
+      SourceCurveDescriptor available = 1;
+      google.protobuf.Empty unavailable = 2;
+    }
+  }
+
+  message SourceSegment {
+    uint32 source_edge_id = 1;
+
+    // Indices into this entry's decoded position table before renderer
+    // conversion. Consumers check bounds and emitted connectivity, then preserve
+    // or explicitly remap the correspondence. These are not triangle ordinals,
+    // runtime line-primitive IDs, another position buffer or durable references.
+    uint32 start_vertex = 2;
+    uint32 end_vertex = 3;
+  }
+
+  message SourceCurveDescriptor {
+    // Preserve finite source parameterization; first < last, without repair.
+    ParameterInterval trim = 1 [(buf.validate.field).required = true];
+
+    oneof basis {
+      option (buf.validate.oneof).required = true;
+
+      Line line = 2;
+      Circle circle = 3;
+      Ellipse ellipse = 4;
+      BSpline b_spline = 5;
+    }
+  }
+
+  message ParameterInterval {
+    option (buf.validate.message).cel = {
+      id: "geometry_metadata.parameter_interval_order"
+      message: "parameter interval first must be less than last"
+      expression: "this.first < this.last"
+    };
+
+    double first = 1 [(buf.validate.field).double.finite = true];
+    double last = 2 [(buf.validate.field).double.finite = true];
+  }
+
+  message Line {
+    motif.data.geometry.v1.Point3 origin = 1 [(buf.validate.field).required = true];
+
+    // Finite, nonzero source direction; it need not have unit length.
+    motif.data.geometry.v1.Vector3 direction = 2 [(buf.validate.field).required = true];
+  }
+
+  message PlanarCurveFrame {
+    motif.data.geometry.v1.Point3 center = 1 [(buf.validate.field).required = true];
+
+    // Ordered orthonormal axes retain orientation and source parameterization.
+    motif.data.geometry.v1.UnitVector3 x_axis = 2 [(buf.validate.field).required = true];
+    motif.data.geometry.v1.UnitVector3 y_axis = 3 [(buf.validate.field).required = true];
+  }
+
+  message Circle {
+    PlanarCurveFrame frame = 1 [(buf.validate.field).required = true];
+    double radius = 2 [(buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }];
+  }
+
+  message Ellipse {
+    option (buf.validate.message).cel = {
+      id: "geometry_metadata.ellipse_radii"
+      message: "ellipse major radius must be at least its minor radius"
+      expression: "this.major_radius >= this.minor_radius"
+    };
+
+    PlanarCurveFrame frame = 1 [(buf.validate.field).required = true];
+    double major_radius = 2 [(buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }];
+    double minor_radius = 3 [(buf.validate.field).double = {
+      gt: 0
+      finite: true
+    }];
+  }
+
+  message BSpline {
+    uint32 degree = 1 [(buf.validate.field).uint32.gt = 0];
+    repeated motif.data.geometry.v1.Point3 control_points = 2;
+    repeated double knots = 3 [(buf.validate.field).repeated.items.double.finite = true];
+    repeated uint32 multiplicities = 4 [(buf.validate.field).repeated.items.uint32.gt = 0];
+
+    // Empty means unit weights; otherwise one positive finite weight per pole.
+    repeated double weights = 5 [(buf.validate.field).repeated.items.double = {
+      gt: 0
+      finite: true
+    }];
+    bool periodic = 6;
+
+    // Preserve the source periodic basis and an unwrapped trim of at most one
+    // period; do not reinterpret a periodic basis as non-periodic.
+    ParameterInterval basis_domain = 7 [(buf.validate.field).required = true];
+  }
+}
+// </add>
