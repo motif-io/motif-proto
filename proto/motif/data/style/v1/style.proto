@@ -488,6 +488,8 @@ message GraphicStyleBinding {
   PinnedStyleAssetReference style = 3 [(buf.validate.field).required = true];
 
   // A disabled binding does not participate in graphic style resolution.
+  // An omitted bool defaults to false, so bindings saved before this field
+  // was added remain enabled.
   // All bindings for the same filter must use the same value.
   bool disabled = 4;
 }
