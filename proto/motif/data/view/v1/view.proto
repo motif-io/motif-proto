@@ -442,10 +442,11 @@ message VisibilityRules {
 //
 // Resolve each stroke property independently. Use the element override first,
 // then the legacy outline-style group's Color or LineStyle for cut strokes.
-// Each property still unset falls through to the first matching
-// ViewFilterRules rule that sets a style, the model graphic style, the source
-// style, the applicable view defaults (ViewStyle for cut, ModelEdges for
-// projection), then application defaults. Annotations skip both view defaults.
+// Each property still unset falls through to the view's filter-based style
+// (ViewGraphicStyleReference when present, otherwise ViewFilterRules), the
+// model graphic style, the source style, the applicable view defaults
+// (ViewStyle for cut, ModelEdges for projection), then application defaults.
+// Annotations skip both view defaults.
 //
 // Writers put every new per-element stroke edit here and create no outline-style
 // groups. On a partial cut edit or reset, carry forward the legacy color, valid
@@ -542,12 +543,23 @@ message ViewGraphicStroke {
 
 // Selects a named ViewGraphicStyleAsset for a view's filter-based graphics.
 // Without this component the view uses the inline styles in ViewFilterRules.
-// A writer removes inline styles when setting this reference, preserving
-// visibility rules and the view's element overrides.
+// When present, this component supplies that same cascade layer, below the
+// per-element view overrides and above the model's GraphicStyleBindings.
+// Readers ignore inline styles while the reference is present and preserve
+// them on unrelated edits. A missing or unreadable asset or an unreadable
+// reference contributes no view-level filter style. Unset properties inherit
+// from the next layer of the cascade.
+//
+// Writers set this reference only after readers support both this component
+// and ViewGraphicStyleAsset. In the same edit, delete style-only rules from
+// ViewFilterRules and clear the style on rules that also set visibility. Keep
+// the remaining rules in their original order and preserve per-element
+// overrides.
 message ViewGraphicStyleReference {
   option (motif.extension.v1.message).component = 274;
 
-  // Version 0 covers the fields defined here.
+  // The lowest reader version that understands this reference. Readers below
+  // it must leave the reference unchanged. Version 0 covers these fields.
   uint32 min_reader_version = 1;
 
   // The view style to follow. An external reference follows the available
@@ -560,19 +572,16 @@ message ViewGraphicStyleReference {
 //
 // The rules are in priority order: the first rule has the highest priority.
 // An element's visibility comes from the first matching rule that sets one.
-// Its style comes from the first matching rule that sets a `style`, and later
-// rules do not fill gaps in that style. A rule that sets no visibility leaves
-// visibility to later rules, and one that sets no `style` leaves the style to
-// later rules.
+// A rule that sets no visibility leaves visibility to later rules. Without
+// ViewGraphicStyleReference, an element's style comes from the first matching
+// rule that sets a `style`, and later rules do not fill gaps in that style.
 //
 // These rules override `VisibilityRules`: an element whose visibility no rule
 // here sets is hidden or shown as `VisibilityRules` decide, and is visible when
-// they do not. Their styles are a layer of the order in
-// `motif.data.style.v1.GraphicStyleAsset`, below the per-(source, view)
-// overrides and above the model's `motif.data.style.v1.GraphicStyleBindings`,
-// so each property that the deciding rule's style leaves unset, or every
-// property when no rule sets a style, comes from the first matching model
-// binding and the layers below it.
+// they do not. Inline styles occupy the view's filter-based layer in the
+// `motif.data.style.v1.GraphicStyleAsset` cascade. ViewGraphicStyleReference
+// takes over that layer when present. Each property the layer leaves unset
+// inherits from the first matching model binding and the layers below it.
 //
 // A writer of this component puts every new visibility edit here, including a
 // category edit as a rule whose expression selects the category, and adds no

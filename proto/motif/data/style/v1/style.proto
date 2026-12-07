@@ -380,9 +380,10 @@ message GeometryStyle {
 // independently. Stroke properties first use the ViewGraphicOverrides entry,
 // then the legacy outline-style group's Color or LineStyle for cut strokes.
 // Cut fill first uses CapFillStyle. For each property still unset, use the
-// style from ViewFilterRules, then the model graphic style, source
-// Color/LineStyle, the applicable view defaults (ViewStyle for cut, ModelEdges
-// for projection strokes), and application defaults, in that order.
+// view's filter-based style (ViewGraphicStyleReference when present, otherwise
+// ViewFilterRules), then the model graphic style, source Color/LineStyle, the
+// applicable view defaults (ViewStyle for cut, ModelEdges for projection
+// strokes), and application defaults, in that order.
 // Annotations skip both view defaults.
 // Bindings may select sources by filters; a Color/LineStyle component on a
 // source is a fallback, not by itself an explicit override. An authored override
