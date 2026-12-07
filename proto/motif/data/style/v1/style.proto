@@ -506,6 +506,22 @@ message GraphicStyleBindings {
   repeated GraphicStyleBinding bindings = 2;
 }
 
+// A named, reusable set of view graphic overrides. Stored on an Asset with a
+// name. This stores only filter-to-style bindings, in highest-priority-first
+// order. Consecutive or repeated assignments to one filter contribute to its
+// style stack in list order, at the priority of its first assignment.
+message ViewGraphicStyleAsset {
+  option (motif.extension.v1.message).component = 273;
+
+  // Version 0 covers the fields defined here. A reader below this version
+  // must not apply or rewrite the bindings.
+  uint32 min_reader_version = 1;
+
+  // Filter references are local to the asset's model. Graphic style references
+  // use the same model when local and an exact version when external.
+  repeated GraphicStyleBinding bindings = 2 [(buf.validate.field).repeated.max_items = 1000];
+}
+
 // Font identity that survives reload (family name, not an unstable runtime
 // font-database id). A plain embedded message, not a standalone component.
 message Font {

@@ -540,6 +540,21 @@ message ViewGraphicStroke {
   }
 }
 
+// Selects a named ViewGraphicStyleAsset for a view's filter-based graphics.
+// Without this component the view uses the inline styles in ViewFilterRules.
+// A writer removes inline styles when setting this reference, preserving
+// visibility rules and the view's element overrides.
+message ViewGraphicStyleReference {
+  option (motif.extension.v1.message).component = 274;
+
+  // Version 0 covers the fields defined here.
+  uint32 min_reader_version = 1;
+
+  // The view style to follow. An external reference follows the available
+  // version of that model, so edits to the asset reach all referencing views.
+  motif.data.style.v1.StyleAssetReference style = 2 [(buf.validate.field).required = true];
+}
+
 // Per-view filter rules: the overrides that decide which elements the view
 // draws and how it draws them. Lives on the view entity.
 //
