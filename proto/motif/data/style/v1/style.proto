@@ -475,7 +475,7 @@ message GraphicStyleBinding {
   // The lowest reader version that understands every field in this binding.
   // Writers raise it when using a field or variant introduced by a later
   // version. A reader below it must not apply the binding or rewrite its list.
-  // Version 0 covers the fields defined here.
+  // Version 0 covers the filter and style. Version 1 adds disabled.
   uint32 min_reader_version = 1;
 
   // A SavedFilter entity in the model containing this binding list. The
@@ -486,6 +486,10 @@ message GraphicStyleBinding {
   // An external style is pinned to its model version. An unset model means the
   // model containing this binding list.
   PinnedStyleAssetReference style = 3 [(buf.validate.field).required = true];
+
+  // A disabled binding does not participate in graphic style resolution.
+  // All bindings for the same filter must use the same value.
+  bool disabled = 4;
 }
 
 // The model's ordered graphic-style bindings, stored on its model entity.
@@ -498,7 +502,8 @@ message GraphicStyleBindings {
 
   // The lowest reader version that understands every field in this component.
   // Writers raise it when using a field introduced by a later version. Readers
-  // below it must not apply or rewrite the list. Version 0 covers this schema.
+  // below it must not apply or rewrite the list. Version 1 is required if any
+  // binding is disabled. Version 0 covers lists with only enabled bindings.
   uint32 min_reader_version = 1;
 
   // Lowest index has highest priority. An unreadable binding makes the list
