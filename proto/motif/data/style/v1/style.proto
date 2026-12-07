@@ -513,19 +513,29 @@ message GraphicStyleBindings {
   repeated GraphicStyleBinding bindings = 2;
 }
 
-// A named, reusable set of view graphic overrides. Stored on an Asset with a
-// name. This stores only filter-to-style bindings, in highest-priority-first
-// order. Consecutive or repeated assignments to one filter contribute to its
-// style stack in list order, at the priority of its first assignment.
+// A named, reusable list of filter-to-style bindings. Stored on an Asset with
+// a name. Group enabled bindings by saved filter, even when separated by
+// bindings for other filters. A group's first binding sets its priority in
+// the list. The first matching group supplies the view's filter-based style.
+// For each property, use the first style in that group that sets it, in list
+// order. If a style is unavailable, keep the properties already resolved and
+// stop reading the group. Remaining unset properties inherit from the next
+// layer in the GraphicStyleAsset cascade.
 message ViewGraphicStyleAsset {
   option (motif.extension.v1.message).component = 273;
 
-  // Version 0 covers the fields defined here. A reader below this version
-  // must not apply or rewrite the bindings.
+  // The lowest reader version that understands this list and its bindings.
+  // Readers below it must not apply or rewrite the list. Version 1 is required
+  // if any binding is disabled. Version 0 covers lists with only enabled bindings.
   uint32 min_reader_version = 1;
 
-  // Filter references are local to the asset's model. Graphic style references
-  // use the same model when local and an exact version when external.
+  // Resolve each SavedFilter in the same model snapshot as this asset, including
+  // when the view follows an asset in another model. Evaluate its expression
+  // against the elements in the referencing view, with the filter's local
+  // targets scoped to the filter's own model. A missing or unreadable filter
+  // does not match. Local graphic styles also resolve in the asset's snapshot,
+  // while external graphic styles resolve at their pinned versions.
+  // An unreadable binding makes the list unavailable.
   repeated GraphicStyleBinding bindings = 2 [(buf.validate.field).repeated.max_items = 1000];
 }
 
