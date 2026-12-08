@@ -53,3 +53,6 @@
 # added as outside collaborators. Order matters - list more specific
 # third party package ownership below this line.
 /proto/thirdparty/ @motif-io/motif-fde
+
+/proto/thirdparty/bhom/ @motif-io/motif-fde @IsakNaslundBh @Iain11 @peterjamesnugent @al-fisher
+
