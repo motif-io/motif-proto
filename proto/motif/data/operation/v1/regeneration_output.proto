@@ -1,0 +1,155 @@
+// The messages in this file are unstable APIs. Motif makes no guarantees that
+// these messages will continue to be supported.
+
+syntax = "proto3";
+
+package motif.data.operation.v1;
+
+import "buf/validate/validate.proto";
+import "motif/extension/v1/options.proto";
+import "motif/extension/v1/reference.proto";
+
+// Read-only metadata for generated entities. A public root identifies its
+// publishing `Persist` invocation and describes its last successful tree. A
+// reusable prototype belongs to the model. Descendants of either carry a child
+// marker.
+//
+// # Write contract
+//
+// External callers must not add, replace, or remove `RegenerationOutput`.
+// The regeneration service rejects these writes with `FAILED_PRECONDITION`,
+// including attempts to attach the marker to a new entity. It also rejects
+// direct edits to or deletion of generated entities. To update the result,
+// change the authored invocation, its inputs, or its graph. A successful empty
+// publication removes that publisher's previous outputs. Omit ownership
+// markers from packages and client changesets.
+//
+// # Trace a result to its source
+//
+// 1. Read the selected entity's marker at the model version you are inspecting.
+//    For a `child` marker, follow `Member.target` to its immediate parent.
+//    Repeat at the same version until you reach a `root` or `prototype`.
+//    For a prototype, use the selected placement to identify the public root.
+// 2. Follow `root.owner` to the authored `Persist` invocation. Use the pair
+//    `(owner, package_key)` to correlate this contribution across reads.
+//    Treat the key as opaque. The key on its own has meaning only for that owner.
+// 3. Read the payload components, such as `Mesh`, from the generated entities.
+//    The recursive `children` inventory and per-component digests let a reader
+//    compare two publications without loading every payload.
+//
+// Prefer a public root for an authored reference that should follow regeneration.
+// For example, a dimension on a chair placement can keep referencing that root
+// when the chair changes. To reuse the exact chair definition, an authored
+// placement may point its `Instance.entity` directly to the prototype head.
+// That reference continues to use the original definition if regeneration
+// selects a new one. Generated descendants are private, and authored entities
+// cannot attach to generated entities through `Member`.
+//
+// For example, selecting a generated handrail bracket leads through its
+// handrail's marker to the invocation that published the handrail. To list
+// roots starting at a known publisher, traverse incoming entity references
+// held by `RegenerationOutput` and select roots whose `owner` matches it.
+//
+// # Failed regeneration
+//
+// The service rejects the entire changeset if an operation fails or a publisher
+// produces invalid output. The caller receives the error on the changeset
+// request. Previously published roots and their geometry keep their committed
+// values. The current service leaves the failure field unset.
+message RegenerationOutput {
+  option (motif.extension.v1.message).component = 277;
+
+  // The entity's role in the generated trees.
+  oneof role {
+    option (buf.validate.oneof).required = true;
+
+    // On the top-level entity of a published element.
+    Root root = 1;
+
+    // On a generated descendant of a public root or prototype.
+    Child child = 2;
+
+    // On the head of a shared, model-owned instance definition.
+    Prototype prototype = 3;
+  }
+
+  // Ownership and last successful payload for one element.
+  message Root {
+    // The authored Persist invocation. Persistence indexes this reference so
+    // regeneration can find every previously published root for this owner.
+    motif.extension.v1.EntityReference owner = 1 [(buf.validate.field).required = true];
+
+    // Payload component ID to SHA-256 digest of its typed value on this entity.
+    // Compare the stored digest for the same component across versions.
+    // Regeneration maintains Member and RegenerationOutput separately.
+    map<int32, bytes> component_digests = 3 [(buf.validate.field).map = {
+      keys: {
+        int32: {gt: 0}
+      }
+      values: {
+        bytes: {len: 32}
+      }
+    }];
+
+    // Ordered inventory of direct generated children and their subtrees.
+    repeated ChildRecord children = 4;
+
+    // Opaque publication address within owner. It includes the root selector
+    // and either the explicit package key or the fallback binding address.
+    bytes package_key = 7 [(buf.validate.field).bytes.min_len = 1];
+
+    // Optional status for a failed or blocked publication. The current service
+    // reports regeneration failures on the changeset request.
+    Failure failure = 8;
+  }
+
+  // Marks a failed or blocked publication whose last successful tree is visible.
+  message Failure {}
+
+  // Last successful tree of a reusable instance definition. Its head is a
+  // member of the model root and carries Asset and Hidden. Instance placements
+  // can share it across publishers. To find generated prototypes, query this
+  // role. Other hidden assets can have different origins.
+  message Prototype {
+    // Payload component ID to SHA-256 digest on the prototype head.
+    // The service maintains Asset, Hidden, Member and RegenerationOutput separately.
+    map<int32, bytes> component_digests = 1 [(buf.validate.field).map = {
+      keys: {
+        int32: {gt: 0}
+      }
+      values: {
+        bytes: {len: 32}
+      }
+    }];
+
+    // Ordered inventory of direct generated children and their subtrees.
+    repeated ChildRecord children = 2;
+  }
+
+  // One descendant in a public root or prototype inventory.
+  message ChildRecord {
+    // Encoded selector used with the parent UUID. It records the element key
+    // or its fallback selector.
+    string key = 1 [(buf.validate.field).string.min_len = 1];
+
+    // Payload component ID to SHA-256 digest on this child.
+    map<int32, bytes> component_digests = 2 [(buf.validate.field).map = {
+      keys: {
+        int32: {gt: 0}
+      }
+      values: {
+        bytes: {len: 32}
+      }
+    }];
+
+    // Ordered inventory of this child's direct children.
+    repeated ChildRecord children = 3;
+  }
+
+  // Identifies the entity within its immediate parent. Follow Member to reach
+  // the public root or prototype head.
+  message Child {
+    // The corresponding ChildRecord.key under this entity's immediate parent.
+    string key = 1 [(buf.validate.field).string.min_len = 1];
+  }
+}
