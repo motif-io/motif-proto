@@ -5,6 +5,7 @@ syntax = "proto3";
 package motif.data.view.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
 import "motif/data/external/v1/categories.proto";
 import "motif/data/filter/v1/filter.proto";
 import "motif/data/geometry/v1/geometry.proto";
@@ -294,6 +295,31 @@ message LevelTagOverrides {
 
   // At most one entry per level. Empty entries are omitted.
   repeated LevelTagOverride entries = 1;
+}
+
+// Levels at which grids are displayed in the owning 3D view. When this
+// component is absent, the view uses the model's default level.
+message GridDisplayLevels {
+  option (motif.extension.v1.message).component = 276;
+
+  // An explicit set of levels in the same model as the view.
+  message Selection {
+    option (buf.validate.message).cel = {
+      id: "grid_display_levels.unique_levels"
+      message: "each displayed level must occur only once"
+      expression: "this.levels.map(level, level.entity_id).unique()"
+    };
+    // An empty set hides grid traces in this view.
+    repeated motif.extension.v1.EntityReference levels = 1;
+  }
+
+  oneof display {
+    option (buf.validate.oneof).required = true;
+    // Include all levels, including levels added later.
+    google.protobuf.Empty all = 1;
+    // Include only the referenced levels.
+    Selection selected = 2;
+  }
 }
 
 // Appearance of one level's datum in the owning view. Does not change the level.
