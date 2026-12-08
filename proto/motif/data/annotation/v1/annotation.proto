@@ -98,15 +98,24 @@ message TextAnnotation {
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.
 message AnnotationLeader {
+  // Where on the annotation's side the leader's shoulder attaches.
   enum Anchor {
+    // Unspecified; read as ANCHOR_MIDDLE.
     ANCHOR_UNSPECIFIED = 0;
+    // Attaches at the top of the annotation.
     ANCHOR_TOP = 1;
+    // Attaches at the middle of the annotation.
     ANCHOR_MIDDLE = 2;
+    // Attaches at the bottom of the annotation.
     ANCHOR_BOTTOM = 3;
   }
+  // Which side of the annotation's box the leader leaves from.
   enum Side {
+    // Unspecified; read as SIDE_RIGHT.
     SIDE_UNSPECIFIED = 0;
+    // The box's left side.
     SIDE_LEFT = 1;
+    // The box's right side.
     SIDE_RIGHT = 2;
   }
   // Stable identity for selection and targeted edits. Regenerate on copy.
@@ -116,13 +125,18 @@ message AnnotationLeader {
   // Previous attachment side, retained while elbow is on the box center line.
   // Unspecified is read as right.
   Side side = 3;
+  // Where the shoulder ends and the branches to the heads begin, in absolute
+  // workplane coordinates, meters. Required.
   motif.data.geometry.v1.Point2 elbow = 4 [(buf.validate.field).required = true];
   // Removing the last endpoint removes the leader in the same operation.
   repeated AnnotationLeaderEndpoint endpoints = 5 [(buf.validate.field).repeated.min_items = 1];
 }
 
+// One head of a leader: the point a branch from the elbow runs to.
 message AnnotationLeaderEndpoint {
+  // Stable identity for selection and targeted edits. Regenerate on copy.
   string id = 1 [(buf.validate.field).string.uuid = true];
+  // Where the head sits, in absolute workplane coordinates, meters. Required.
   motif.data.geometry.v1.Point2 position = 2 [(buf.validate.field).required = true];
 }
 
@@ -147,6 +161,7 @@ message AnnotationLeaderStyle {
 // The shape a leader or a dimension line ends in: a text annotation's leaders
 // (AnnotationLeaderStyle) and anything styled by an ArrowheadStyleAsset.
 enum ArrowheadType {
+  // Unspecified; each field of this type says how it reads unset.
   ARROWHEAD_TYPE_UNSPECIFIED = 0;
   // A filled triangle with its point on the end point.
   ARROWHEAD_TYPE_ARROW_CLOSED = 1;
@@ -315,6 +330,7 @@ message Dimension {
   // A boundary-segment target. The wrapper reserves room for future reference
   // forms without changing how an EntityFeature carries its boundary target.
   message BoundarySegmentReference {
+    // How the boundary segment is identified. Required.
     oneof target {
       option (buf.validate.oneof).required = true;
       // A positional reference in stored boundary order.
@@ -442,11 +458,16 @@ message Dimension {
   // The measured length of one circular source. The source identity is held
   // by DimensionSource on the same entity, never in derived points or radii.
   message CircularGeometry {
+    // Which length of the circular source the dimension reports.
     enum Measurement {
+      // Invalid.
       MEASUREMENT_UNSPECIFIED = 0;
+      // The radius of the circular source.
       MEASUREMENT_RADIUS = 1;
+      // The diameter of the circular source.
       MEASUREMENT_DIAMETER = 2;
     }
+    // Whether the dimension reports the radius or the diameter. Required.
     Measurement measurement = 1 [
       (buf.validate.field).enum.defined_only = true,
       (buf.validate.field).enum.not_in = 0
@@ -688,6 +709,7 @@ message DimensionSource {
   // belong to the same owning View through their Member chains.
   motif.extension.v1.EntityReference owner = 2 [(buf.validate.field).required = true];
 
+  // A cylindrical ReferenceGeometry datum that the owner publishes.
   message PublishedDatum {
     // Durable owner-local ReferenceGeometry reference id. A circular consumer needs
     // a cylindrical datum and a compatible circular baseline on the same owner.
@@ -740,16 +762,21 @@ message DimensionSource {
     message ElementHeight {
       // Which bound of the model element the height reports.
       enum Bound {
+        // Invalid.
         BOUND_UNSPECIFIED = 0;
+        // The top of the element, at its maximum model-space Z.
         BOUND_TOP = 1;
+        // The bottom of the element, at its minimum model-space Z.
         BOUND_BOTTOM = 2;
       }
 
+      // Which bound of the element the height reports. Required.
       Bound bound = 1 [
         (buf.validate.field).enum.defined_only = true,
         (buf.validate.field).enum.not_in = 0
       ];
 
+      // Where the reported height comes from. Required.
       oneof target {
         option (buf.validate.oneof).required = true;
         // Owner-local ReferenceGeometry entry ID for the top or bottom face.
@@ -764,6 +791,7 @@ message DimensionSource {
       }
     }
 
+    // How the spot elevation resolves its height from the picked point. Required.
     oneof attachment {
       option (buf.validate.oneof).required = true;
       // Follow the owner's placement at the stored local point.
@@ -778,6 +806,7 @@ message DimensionSource {
     }
   }
 
+  // Which geometry of the owner is the source. Required.
   oneof selector {
     option (buf.validate.oneof).required = true;
     // The owner's Curve2. Its stable carrier uses the owner's CoordinateSystem3
@@ -806,8 +835,11 @@ message DimensionSource {
 enum DimensionStyleLeaderType {
   // Inherit the leader type from the next layer.
   DIMENSION_STYLE_LEADER_TYPE_UNSPECIFIED = 0;
+  // A single straight segment from the label to the dimension line.
   DIMENSION_STYLE_LEADER_TYPE_STRAIGHT = 1;
+  // A short segment off the label, then a segment to the dimension line.
   DIMENSION_STYLE_LEADER_TYPE_SHOULDER = 2;
+  // A curved leader from the label to the dimension line.
   DIMENSION_STYLE_LEADER_TYPE_CURVE = 3;
   // Hide the leader even when the placed dimension enables it.
   DIMENSION_STYLE_LEADER_TYPE_NO_LEADER = 4;
@@ -856,6 +888,8 @@ message DimensionStyle {
     // bold (700). When font_weight is set, writers also set bold to true at
     // 600 or more and false otherwise for older readers.
     optional bool bold = 6;
+    // Italic slant. Unset keeps the base font's slant, or the dimension
+    // default without a base font.
     optional bool italic = 7;
     // Horizontal alignment. UNSPECIFIED inherits the label default.
     Justify justify = 8;
@@ -938,7 +972,9 @@ message TextBlock {
 
   // Block default font, size (em), and color; spans inherit unset fields.
   TextStyle default_style = 1;
+  // Text alignment, wrapping, and line-height settings.
   TextLayout layout = 2;
+  // Styled runs in display order, concatenated without implicit separators.
   repeated TextSpan spans = 3;
   // Per-paragraph list styling, one entry per "\n"-delimited paragraph of
   // the concatenated span text, in paragraph order. Empty (including every
@@ -960,6 +996,8 @@ message TextSpan {
   TextStyle style = 2;
 }
 
+// Font, size, and color of text: a text block's defaults, or a span's
+// overrides of them.
 message TextStyle {
   // On a span, unset => inherit the block default. As a block default, unset
   // means "use the application default font".
@@ -967,29 +1005,46 @@ message TextStyle {
   // Em multiplier; 0 (the proto3 scalar default) decodes to the context
   // default: 1.0 as a block default, "inherit" on a span.
   float size = 2;
+  // Text color. On a span, unset inherits the block default.
   motif.data.style.v1.Color color = 3;
 }
 
+// Paragraph layout of a text block: alignment, wrapping, and line height.
 message TextLayout {
+  // Horizontal alignment of each line.
   Justify justify = 1;
+  // Where lines may wrap when they do not fit the box width.
   LineBreak line_break = 2;
   // Line height multiplier; 0 (the proto3 scalar default) is decoded as 1.2.
   float line_height_factor = 3;
 }
 
+// Horizontal alignment of lines of text.
 enum Justify {
+  // Unspecified; each field of this type says how it reads unset.
   JUSTIFY_UNSPECIFIED = 0;
+  // Lines align to the left edge.
   JUSTIFY_LEFT = 1;
+  // Lines are centered.
   JUSTIFY_CENTER = 2;
+  // Lines align to the right edge.
   JUSTIFY_RIGHT = 3;
+  // Lines are spaced to fill the full width.
   JUSTIFY_JUSTIFIED = 4;
 }
 
+// Where text may wrap onto a new line when a line does not fit the width.
 enum LineBreak {
+  // Unspecified; readers apply their default wrapping.
   LINE_BREAK_UNSPECIFIED = 0;
+  // Wrap only between words.
   LINE_BREAK_WORD_BOUNDARY = 1;
+  // Wrap between any two characters.
   LINE_BREAK_ANY_CHARACTER = 2;
+  // Wrap between words, and within a word only when it does not fit on a
+  // line by itself.
   LINE_BREAK_WORD_OR_CHARACTER = 3;
+  // Never wrap; lines break only at hard line breaks.
   LINE_BREAK_NO_WRAP = 4;
 }
 
@@ -998,9 +1053,13 @@ enum LineBreak {
 // (numbered and lettered) are never persisted — they derive from paragraph
 // position at render time.
 enum ListKind {
+  // Unspecified; decodes the same as LIST_KIND_NONE.
   LIST_KIND_UNSPECIFIED = 0;
+  // Not a list item. Between two items of a list, it ends that list.
   LIST_KIND_NONE = 1;
+  // An unordered item marked with a bullet.
   LIST_KIND_BULLETED = 2;
+  // An ordered item numbered from 1.
   LIST_KIND_NUMBERED = 3;
   // Ordered items labeled A., B., ... Z., AA., ...
   LIST_KIND_UPPERCASE_LETTER = 4;
@@ -1060,6 +1119,8 @@ message TextStyleAsset {
 
 // The shape of a text annotation's leaders.
 enum TextAnnotationLeaderType {
+  // Unspecified; leaves the leader shape to whatever applies beneath the
+  // style.
   TEXT_ANNOTATION_LEADER_TYPE_UNSPECIFIED = 0;
   // A short horizontal segment off the box, then a segment to the point.
   TEXT_ANNOTATION_LEADER_TYPE_SHOULDER = 1;
@@ -1091,7 +1152,9 @@ message TextAnnotationStyleAsset {
   // The text: a text style asset (TextStyleAsset or TextStyleAssetV2), or text
   // properties set on this style itself. Neither set leaves the text unset.
   oneof text {
+    // A text style asset whose properties the text uses.
     motif.data.style.v1.StyleAssetReference text_style = 5;
+    // The text's own properties, as a text style asset carries them.
     TextStyleAsset text_properties = 6;
   }
   // The box's fill and border: a shape style asset (style.v1.ShapeStyleAsset
@@ -1099,21 +1162,29 @@ message TextAnnotationStyleAsset {
   // Neither set leaves the shape unset. The leaders draw with its border
   // unless the leader line is set.
   oneof shape {
+    // A shape style asset whose fill and border the box uses.
     motif.data.style.v1.StyleAssetReference shape_style = 7;
+    // The box's own fill and border properties, as a shape style asset
+    // carries them.
     motif.data.style.v1.ShapeStyleAsset shape_properties = 8;
   }
   // The leaders' heads: an arrowhead style asset (ArrowheadStyleAsset), or
   // arrowhead properties set on this style itself. Neither set leaves the
   // arrowhead unset.
   oneof arrowhead {
+    // An arrowhead style asset whose properties the leaders' heads use.
     motif.data.style.v1.StyleAssetReference arrowhead_style = 9;
+    // The heads' own properties, as an arrowhead style asset carries them.
     ArrowheadStyleAsset arrowhead_properties = 10;
   }
   // The leaders' line: a line style asset (style.v1.LineStyleAsset or
   // style.v1.LineStyleAssetV2), or line properties set on this style itself.
   // Neither set, the leaders draw with the shape's border.
   oneof leader_line {
+    // A line style asset whose color, opacity, weight and pattern the leaders
+    // use.
     motif.data.style.v1.StyleAssetReference leader_line_style = 11;
+    // The leaders' own line properties, as a line style asset carries them.
     motif.data.style.v1.LineStyleAsset leader_line_properties = 12;
   }
   // How far in from the text's left margin the marker of every list item

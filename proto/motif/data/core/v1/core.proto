@@ -313,6 +313,7 @@ message IsOfType {
 message Placement2d {
   option (motif.extension.v1.message).component = 156;
 
+  // The position, size, and rotation of the placed content on its plane.
   motif.data.geometry.v1.Box2d placement = 1;
 }
 
@@ -327,6 +328,7 @@ message Placement2d {
 message AspectLock {
   option (motif.extension.v1.message).component = 177;
 
+  // Whether the aspect ratio is locked. Unspecified reads as `STATE_LOCKED`.
   State state = 1;
 
   // Whether resizing preserves the placement's current aspect ratio.

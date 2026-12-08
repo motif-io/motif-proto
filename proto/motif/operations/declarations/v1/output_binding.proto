@@ -23,6 +23,7 @@ message OutputBinding {
     max_len: 50
   }];
 
+  // Where the slot's values come from. Exactly one source is required.
   oneof source {
     option (buf.validate.oneof).required = true;
 

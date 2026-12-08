@@ -119,6 +119,7 @@ message LinePattern {
 
 // One element of a line pattern's repeating cycle. Exactly one kind is set.
 message LinePatternElement {
+  // The kind of element. Exactly one is required.
   oneof element {
     option (buf.validate.oneof).required = true;
 
@@ -341,6 +342,7 @@ message FillStyle {
 // An unset source, including a future variant this reader does not know,
 // contributes no line properties; inherit all of them.
 message LineStyleSource {
+  // Where the line properties come from. Unset contributes no line properties.
   oneof source {
     // Must reference an entity carrying a line style asset: LineStyleAsset or
     // LineStyleAssetV2.
@@ -426,6 +428,7 @@ message GraphicStyleAsset {
 // the source leaves unset inherits independently through the graphic style
 // cascade. An unset source, including an unknown variant, contributes nothing.
 message GeometryStyleSource {
+  // Where the fill and linework come from. Unset contributes nothing.
   oneof source {
     // Fill and linework owned by the graphic style. Each can still reference
     // its own color or line style through GeometryStyle.

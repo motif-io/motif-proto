@@ -140,6 +140,8 @@ message TextAnnotationStyleAssetV2 {
 message TextAnnotationStyleSource {
   option (motif.extension.v1.message).component = 264;
 
+  // Where the annotation's look comes from: one whole text annotation style,
+  // or a style per part. Unset draws the annotation with its own properties.
   oneof source {
     // One text annotation style (TextAnnotationStyleAssetV2 or
     // TextAnnotationStyleAsset) governing the whole annotation.

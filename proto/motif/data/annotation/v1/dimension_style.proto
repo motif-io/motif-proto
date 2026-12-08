@@ -87,6 +87,8 @@ message DimensionStyleAsset {
 message DimensionStyleSource {
   option (motif.extension.v1.message).component = 263;
 
+  // Where the dimension's shared styling comes from: one whole dimension
+  // style, or a style per part. Unset uses local styling for every property.
   oneof source {
     // One DimensionStyleAsset governing the whole dimension.
     motif.data.style.v1.PinnedStyleAssetReference style = 1;
