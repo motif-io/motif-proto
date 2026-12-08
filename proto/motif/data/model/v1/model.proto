@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 // Components specific to models and model-related feature sets: workplanes,
-// sketches, levels, walls, joins, rooms, orientation, and unit settings.
+// sketches, levels, grids, walls, joins, rooms, orientation, and unit settings.
 package motif.data.model.v1;
 
 import "buf/validate/validate.proto";
@@ -72,6 +72,44 @@ message Point3 {
 // A marker component identifying a level.
 message Level {
   option (motif.extension.v1.message).component = 13;
+}
+
+// Marks a vertical grid plane. CoordinateSystem3 on the same entity places
+// the plane, GridLineLabel names it, and DatumExtent bounds it.
+//
+// Existing grids can use the corresponding motif.data.fde.datum.v1 components.
+// Readers must support both sets of IDs before writers use these components.
+message GridLine {
+  option (motif.extension.v1.message).component = 279;
+}
+
+// The label of a grid line, such as "A" or "1".
+message GridLineLabel {
+  option (motif.extension.v1.message).component = 280;
+
+  // The label text.
+  string label = 1;
+}
+
+// Rectangular bounds of a grid line or reference plane in the local XY plane
+// of its CoordinateSystem3. The center and full spans are in meters.
+message DatumExtent {
+  option (motif.extension.v1.message).component = 281;
+
+  // The rectangle center along the local X axis.
+  double center_u = 1 [(buf.validate.field).double.finite = true];
+  // The rectangle center along the local Y axis.
+  double center_v = 2 [(buf.validate.field).double.finite = true];
+  // The full span along the local X axis.
+  double length_u = 3 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // The full span along the local Y axis.
+  double length_v = 4 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
 }
 
 // An elevation that is always relative to a model's zero.
