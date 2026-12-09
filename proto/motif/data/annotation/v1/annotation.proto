@@ -83,6 +83,17 @@ message TextAnnotation {
     gt: 0
     finite: true
   }];
+  // The anchor the annotation keeps for its left side while no leader is on
+  // that side. The first leader added to the left attaches at it. Ignored
+  // while a leader is on the left: the side's leaders carry its anchor in
+  // their own `anchor`. Unspecified keeps none, and a leader added to the
+  // left then attaches at the middle.
+  //
+  // An old reader ignores this field and does not write it back, so an
+  // annotation it saves keeps no anchor for the side.
+  AnnotationLeader.Anchor left_side_anchor = 12;
+  // As `left_side_anchor`, for the right side of the box.
+  AnnotationLeader.Anchor right_side_anchor = 13;
 }
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.
