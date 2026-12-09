@@ -125,15 +125,20 @@ message TextAnnotationStyleAssetV2 {
 //
 // Resolution follows the rule stated at the top of
 // motif/data/style/v1/style_asset_v2.proto, with the annotation's own
-// properties (TextAnnotation, TextBlockV2 and the entity's Color and
+// properties (TextAnnotation, its text block and the entity's Color and
 // LineStyle) as the layer beneath: a property the referenced style sets,
 // itself or through the styles it references in turn, comes from that style,
-// and every other property is the annotation's own. Own values shadowed this
-// way are retained, not cleared, and apply again once the style unsets the
-// property or the reference stops resolving. A reference that does not
-// resolve sets nothing. References follow the latest library version, as
-// StyleAssetReference does; a color style a referenced style pins stays
-// pinned.
+// and every other property is the annotation's own. The text block is
+// TextBlockV3, TextBlockV2 or TextBlock, whichever the annotation stores. Own
+// values shadowed this way are retained, not cleared, and apply again once
+// the style unsets the property or the reference stops resolving. A reference
+// that does not resolve sets nothing. References follow the latest library
+// version, as StyleAssetReference does; a color style a referenced style pins
+// stays pinned.
+//
+// A span of a TextBlockV3 can follow a text style of its own
+// (TextSpanV3.text_style). Each property that style sets governs the span
+// over the text style named here.
 //
 // Nothing set draws the annotation with its own properties; a writer removes
 // the component instead.

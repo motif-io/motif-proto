@@ -15,8 +15,10 @@ import "motif/extension/v1/reference.proto";
 // component must select a source. An unrecognized source must not be treated
 // as static text or overwritten merely because a reader cannot resolve it.
 // Changing source is an authoring operation: converting resolved text to static
-// text requires writing that text into TextBlockV2 in the same update.
-// Deprecated: use TextBlockV2 for new authored compositions.
+// text requires writing that text into the entity's text block component
+// (TextBlockV3 where the entity stores one, otherwise TextBlockV2) in the same
+// update.
+// Deprecated: use that text block component for new authored compositions.
 // Existing TextSource data remains readable; this marker does not migrate stored values.
 // Readers must retain support until those values have been migrated.
 message TextSource {
