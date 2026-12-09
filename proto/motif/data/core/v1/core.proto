@@ -4,6 +4,8 @@ syntax = "proto3";
 package motif.data.core.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "motif/data/auxiliary/v1/source.proto";
 import "motif/data/geometry/v1/geometry.proto";
 import "motif/data/graphics/v1/graphics.proto";
 import "motif/extension/v1/options.proto";
@@ -174,6 +176,49 @@ message Mesh {
   repeated motif.data.graphics.v1.Geometry data = 1;
 }
 
+// Axis-aligned bounding box of a Mesh's vertex positions, in the mesh's local
+// space (the same coordinates as its geometry buffers, before any entity
+// transform is applied).
+//
+// The box covers every Geometry in Mesh.data together. For an indexed Geometry
+// it covers only the positions its index sequence references, so vertices no
+// index uses are excluded. A non-indexed Geometry covers all of its positions.
+// For 2D positions, which lie in the local Z=0 plane, min_z and max_z are 0.
+//
+// It lives on the same entity as its Mesh and is written in the same changeset,
+// so clients can read the bounds of many meshes, including the meshes that
+// Instance components resolve to, without downloading geometry. The writer must
+// rewrite this component whenever the Mesh changes, and remove it when the Mesh
+// is removed or no longer has any positions that contribute to the box (for
+// example, when Mesh.data becomes empty); the platform does not enforce that.
+//
+// A missing component does not mean the Mesh is empty. A Mesh with no vertices
+// has no bounds, and so does a Mesh written before this component existed.
+// Readers that need bounds must fall back to the Mesh geometry when it is
+// missing.
+message MeshBounds {
+  option (motif.extension.v1.message).component = 269;
+
+  option (buf.validate.message).cel = {
+    id: "mesh_bounds.min_le_max"
+    message: "min must be less than or equal to max on every axis"
+    expression: "this.min_x <= this.max_x && this.min_y <= this.max_y && this.min_z <= this.max_z"
+  };
+
+  // Minimum X of the box, in mesh-local coordinates.
+  double min_x = 1 [(buf.validate.field).double.finite = true];
+  // Minimum Y of the box, in mesh-local coordinates.
+  double min_y = 2 [(buf.validate.field).double.finite = true];
+  // Minimum Z of the box, in mesh-local coordinates.
+  double min_z = 3 [(buf.validate.field).double.finite = true];
+  // Maximum X of the box, in mesh-local coordinates.
+  double max_x = 4 [(buf.validate.field).double.finite = true];
+  // Maximum Y of the box, in mesh-local coordinates.
+  double max_y = 5 [(buf.validate.field).double.finite = true];
+  // Maximum Z of the box, in mesh-local coordinates.
+  double max_z = 6 [(buf.validate.field).double.finite = true];
+}
+
 // A single scalar value of one of several primitive types.
 message ScalarValue {
   // The scalar value.
@@ -205,6 +250,39 @@ message ThumbnailRepresentation {
 
   // Identifier used to fetch the thumbnail. Required.
   motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
+}
+
+// A thumbnail representation for a model that was generated automatically
+// from the model's contents rather than chosen by a user.
+//
+// This is auxiliary data: it can be regenerated at any time, so it is attached
+// outside of history at an existing model version rather than committed in a
+// changeset. A user-set `ThumbnailRepresentation` on the same entity takes
+// precedence over it.
+message GeneratedThumbnailRepresentation {
+  option (motif.extension.v1.message) = {
+    component: 275
+    auxiliary: {}
+  };
+
+  // Identifier used to fetch the thumbnail. Required.
+  motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
+
+  // The time the thumbnail was generated. This can be used to determine if
+  // thumbnail generation should be run again.
+  google.protobuf.Timestamp generated_at = 2 [(buf.validate.field).required = true];
+
+  // How the thumbnail was generated. `model` is required: it names the model
+  // and version the thumbnail shows, which determines whether thumbnail
+  // generation should be run again.
+  motif.data.auxiliary.v1.Source source = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "generated_thumbnail_representation.source_model_required"
+      message: "source.model is required"
+      expression: "has(this.model)"
+    }
+  ];
 }
 
 // How a type's values relate to the entity it is bound to.

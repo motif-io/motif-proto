@@ -126,6 +126,37 @@ message LineStylePart {
   LineStyleAssetV2 properties = 2;
 }
 
+// The line style asset a drawn curve draws with. Lives on the curve's entity
+// beside its own Color, Opacity and LineStyle, which carry no reference of
+// their own.
+//
+// Resolution follows the rule stated at the top of this file, with the
+// entity's own Color, Opacity and LineStyle as the layer beneath: a property
+// the referenced style sets, itself or through the color style it references,
+// comes from that style, and every other property is the entity's own. Own
+// values shadowed this way are retained, not cleared, and apply again once
+// the style unsets the property or the reference stops resolving. A reference
+// that does not resolve sets nothing. The reference follows the latest
+// library version, as StyleAssetReference does; a color style the referenced
+// style pins stays pinned.
+//
+// An entity that follows no style carries no such component; a writer removes
+// it instead of storing one with nothing set.
+//
+// Older readers: a reader that predates this component ignores it, even one
+// that resolves V2 styles, and draws the curve with the entity's own Color,
+// Opacity and LineStyle alone. Where the referenced style sets a property to
+// something other than the own value, that reader and one that follows the
+// link draw the curve differently. Writers do not mirror the resolved values
+// into the own components, which stay the layer beneath, so a consumer that
+// needs the same appearance everywhere must read this component.
+message LineStyleLink {
+  option (motif.extension.v1.message).component = 272;
+
+  // The line style asset (LineStyleAssetV2 or LineStyleAsset). Required.
+  StyleAssetReference style = 1 [(buf.validate.field).required = true];
+}
+
 // A named, reusable look for a closed 2D shape: its fill and its border. A
 // shape style asset. Lives on an asset entity (core.v1.Asset + a name) in any
 // library a model can reach. The host owns the boundary (for a text

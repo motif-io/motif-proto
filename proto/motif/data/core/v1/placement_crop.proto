@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package motif.data.core.v1;
+
+import "buf/validate/validate.proto";
+import "motif/data/geometry/v1/geometry.proto";
+import "motif/extension/v1/options.proto";
+
+// A non-destructive crop of an individual 2D content placement.
+//
+// Lives on the placing entity, not the shared source asset. An absent
+// component displays the full source. Removing the crop changes neither the
+// shared asset nor the full extent described by Placement2d.
+message PlacementCrop {
+  option (motif.extension.v1.message).component = 270;
+
+  // The visible area in normalized coordinates on the uncropped source
+  // surface, with (0, 0) at the upper left and (1, 1) at the lower right. The
+  // geometry's X axis points right and its Y axis points down. The crop
+  // follows the source's local axes, independent of the placement transform.
+  //
+  // Before saving or applying a crop, consumers must verify that the full
+  // boundary trace is finite and lies inside [0, 1] on both axes, not just
+  // that its endpoints do. Consumers must also check the shared region
+  // topology, including closed, nondegenerate loops, valid hole containment,
+  // and nonoverlapping visible interiors. Proto validation does not enforce
+  // these geometric conditions.
+  motif.data.geometry.v1.MultiClosedRegion2D region = 1 [(buf.validate.field).required = true];
+}

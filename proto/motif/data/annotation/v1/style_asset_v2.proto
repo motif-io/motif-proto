@@ -88,8 +88,10 @@ message TextAnnotationStyleAssetV2 {
     gte: 0
     finite: true
   }];
-  // The distance between tab stops, in millimetres on paper, held constant
-  // across view scales.
+  // How far in from the text's left margin the marker of every list item
+  // sits, in millimetres on paper, held constant across view scales. Only
+  // list markers use this distance: a tab typed into the text does not
+  // advance to it.
   optional float tab_size_mm = 3 [(buf.validate.field).float = {
     gt: 0
     finite: true
@@ -103,6 +105,15 @@ message TextAnnotationStyleAssetV2 {
   ArrowheadStylePart arrowhead = 6;
   // The leaders' line. Each property it leaves unset is the shape border's.
   motif.data.style.v1.LineStylePart leader_line = 7;
+  // How far out from the box the leaders' elbows sit, in millimetres on paper,
+  // held constant across view scales. Unset leaves the length to the
+  // annotation's own `TextAnnotation.shoulder_length`; see that field for how
+  // the length places each elbow. An old reader ignores this field as it does
+  // that one, and draws each elbow where it is stored.
+  optional float shoulder_length_mm = 8 [(buf.validate.field).float = {
+    gte: 0
+    finite: true
+  }];
 }
 
 // The style assets a placed text annotation draws with. Lives beside

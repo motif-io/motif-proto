@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 // Components specific to models and model-related feature sets: workplanes,
-// sketches, levels, walls, joins, rooms, and unit settings.
+// sketches, levels, walls, joins, rooms, orientation, and unit settings.
 package motif.data.model.v1;
 
 import "buf/validate/validate.proto";
@@ -273,6 +273,14 @@ message ModelUnitSettings {
   // Selected length symbol. Applications validate it against the effective unit
   // and notation when displaying labels.
   UnitSymbol unit_symbol = 5;
+}
+
+// The orientation of a model relative to true north.
+message ModelOrientation {
+  option (motif.extension.v1.message).component = 81;
+
+  // Rotation from the model's north to true north, in radians.
+  double angle_to_true_north = 1;
 }
 
 // Wall-asset compose behavior. Reads the 6 declared sub-parameters (workplane,

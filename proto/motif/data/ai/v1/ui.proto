@@ -112,7 +112,7 @@ enum UiBodyFormat {
 // Replacing a definition atomically resets, migrates, or removes its state;
 // state-only writes preserve the binding and do not rewrite the definition.
 message UiState {
-  option (motif.extension.v1.message).component = 269;
+  option (motif.extension.v1.message).component = 276;
 
   reserved 1;
   reserved "definition_generation";
@@ -137,7 +137,7 @@ message UiState {
 // The pin records an observed source version, not proof of data extraction at
 // that version. Associations have their own history and may be absent or many.
 message UiSource {
-  option (motif.extension.v1.message).component = 270;
+  option (motif.extension.v1.message).component = 277;
 
   // An authorized, observed version of the source model.
   motif.extension.v1.ModelReference source = 1 [(buf.validate.field).required = true];

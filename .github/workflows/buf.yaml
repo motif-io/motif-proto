@@ -25,8 +25,17 @@ on:
 jobs:
   # PR checks: build, lint, format, and breaking-change detection. Runs without
   # BSR credentials so untrusted fork PRs never have access to BUF_TOKEN.
+  #
+  # buf-action reads PR labels from the triggering event's payload, and a
+  # re-run reuses that payload. The concurrency group cancels an in-progress
+  # check when a newer event arrives for the same PR, so a label added right
+  # after opening (e.g. `buf skip breaking`) supersedes the run that started
+  # without it.
   check:
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: ${{ github.workflow }}-check-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
