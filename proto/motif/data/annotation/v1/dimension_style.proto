@@ -28,10 +28,16 @@ message DimensionStyleAsset {
   // The leader type. UNSPECIFIED inherits from the placed dimension's style.
   DimensionStyleLeaderType leader_type = 1;
   // Gap from the dimension line to the label, in millimeters on paper.
-  optional float text_offset_mm = 2 [(buf.validate.field).float = {
-    gte: 0
-    finite: true
-  }];
+  optional float text_offset_mm = 2 [
+    (buf.validate.field).float = {
+      gte: 0
+      finite: true
+    },
+    (motif.extension.v1.field).quantity = {
+      type: "motif.data.quantity.v1.PaperLength"
+      decimal_exponent: -3
+    }
+  ];
   // How far a linear dimension line runs past the witness lines, in
   // millimeters on paper.
   optional float dimension_line_extension_mm = 3 [(buf.validate.field).float = {

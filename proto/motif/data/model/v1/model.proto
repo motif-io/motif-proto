@@ -79,7 +79,7 @@ message RelativeElevation {
   option (motif.extension.v1.message).component = 14;
 
   // The elevation, relative to the model's zero, in meters.
-  double elevation = 1;
+  double elevation = 1 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
 }
 
 // The bounding rectangle of a level — center position plus axis spans, all in
