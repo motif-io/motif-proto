@@ -727,12 +727,6 @@ message DimensionSource {
 
     // Report the top or bottom of the owner while anchoring at the picked point.
     message ElementHeight {
-      option (buf.validate.message).cel = {
-        id: "element_height_geometry_point_finite"
-        message: "height target coordinates must be finite"
-        expression: "!has(this.geometry_point) || (!this.geometry_point.x.isNan() && !this.geometry_point.x.isInf() && !this.geometry_point.y.isNan() && !this.geometry_point.y.isInf() && !this.geometry_point.z.isNan() && !this.geometry_point.z.isInf())"
-      };
-
       // Which bound of the model element the height reports.
       enum Bound {
         BOUND_UNSPECIFIED = 0;
@@ -748,9 +742,14 @@ message DimensionSource {
       oneof target {
         option (buf.validate.oneof).required = true;
         // Owner-local ReferenceGeometry entry ID for the top or bottom face.
+        // Intersect its current plane along model Z at the marker's model X and Y.
+        // Leave the height unresolved if the plane is missing or parallel to model Z,
+        // or the intersection is not finite.
         uint32 published_face = 2 [(buf.validate.field).uint32.gt = 0];
-        // Picked extremal vertex in the owning element's local coordinates, in meters.
-        motif.data.geometry.v1.Point3 geometry_point = 3;
+        // Measure the maximum (Top) or minimum (Bottom) model-space Z of the
+        // owner's current, uncut physical geometry after applying its placement.
+        // Leave the height unresolved when that geometry is unavailable.
+        google.protobuf.Empty geometry_extremum = 3;
       }
     }
 
