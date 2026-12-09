@@ -14,7 +14,7 @@ import "motif/extension/v1/options.proto";
 // (core.v1.Asset and a name). Unset fields leave the corresponding properties
 // to the placed dimension's own style and its defaults.
 //
-// Text, line and arrowhead parts use the V2 property resolution rules in
+// Text, line and terminator parts use the V2 property resolution rules in
 // motif/data/style/v1/style_asset_v2.proto. Their direct links opt into pinned
 // resolution: an unqualified link resolves in this asset's model snapshot, and
 // a link naming a model uses that model's recorded version. When the inline
@@ -25,7 +25,7 @@ import "motif/extension/v1/options.proto";
 message DimensionStyleAsset {
   option (motif.extension.v1.message).component = 262;
 
-  // The shape of the leader. UNSPECIFIED leaves it unset.
+  // The leader type. UNSPECIFIED inherits from the placed dimension's style.
   DimensionStyleLeaderType leader_type = 1;
   // Gap from the dimension line to the label, in millimeters on paper.
   optional float text_offset_mm = 2 [(buf.validate.field).float = {
@@ -65,6 +65,10 @@ message DimensionStyleAsset {
   motif.data.style.v1.LineStylePart line = 10;
   // The dimension terminators.
   ArrowheadStylePart arrowhead = 11;
+  // The arrowhead at the dimension line end of the leader.
+  // An unset shape inherits the placed dimension's local leader arrowhead
+  // shape. If neither layer supplies a shape, the leader has no arrowhead.
+  ArrowheadStyleAsset leader_arrowhead = 12;
 }
 
 // The style relationships of a permanent dimension, stored beside Dimension
