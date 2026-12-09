@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+// Types describing how auxiliary component data was generated.
+package motif.data.auxiliary.v1;
+
+import "motif/extension/v1/reference.proto";
+
+// Metadata about the generation of auxiliary data.
+message Source {
+  // The model and version from which the auxiliary data was generated.
+  optional motif.extension.v1.ModelReference model = 1;
+  // The data used to generate the auxiliary data. Each reference may name a
+  // different component.
+  // buf:lint:ignore MOTIF_DATA_REFERENCE_MISSING_EXPECTED_TYPE
+  repeated motif.extension.v1.DataReference data = 2;
+}
