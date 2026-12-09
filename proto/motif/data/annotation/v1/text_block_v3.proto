@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package motif.data.annotation.v1;
+
+import "buf/validate/validate.proto";
+import "motif/data/annotation/v1/annotation.proto";
+import "motif/data/annotation/v1/text_block_v2.proto";
+import "motif/data/style/v1/style.proto";
+import "motif/extension/v1/options.proto";
+
+// A complete authored text block whose spans can each follow a text style
+// asset. It is TextBlockV2 with that one addition: on fields 1 to 5 this
+// message and TextSpanV3 are wire-compatible with TextBlockV2 and TextSpanV2,
+// so a TextBlockV2 payload decodes as a TextBlockV3 with text_style unset on
+// every span. Like TextBlockV2 it owns its content, default style, layout and
+// paragraph lists, and requires no other text block component.
+//
+// An entity holds at most one of TextBlockV3, TextBlockV2 and TextBlock. If
+// more than one is encountered, readers use TextBlockV3 if present, otherwise
+// TextBlockV2, otherwise TextBlock. They must not concatenate or merge the
+// contents of two of them, and must not rewrite data merely on load.
+//
+// Writers move a text block to this component when one of its spans first
+// sets text_style: they write the whole block here and remove the older
+// component (TextBlockV2 or TextBlock) in the same change. A TextBlockV2
+// carries over field for field; a TextBlock is first converted as TextBlockV2
+// states for that component, then carried over the same way. A block whose
+// spans have never set text_style is normally left in the older component, so
+// that a reader that predates TextBlockV3 still reads it. Writers do not move
+// a block back: once it is stored here every later write stays here, even
+// after its last span clears text_style.
+//
+// Older readers: a reader that predates this component ignores it, and sees a
+// block stored here as an entity with no text block. Every consumer of the
+// data must therefore read this component before any writer produces it,
+// including clients that update on their own schedule; the component carries
+// no reader-version guard, so the rollout order is the guard. A TextBlockV2
+// or TextBlock that an older writer adds beside a TextBlockV3 is ignored by
+// readers of this component and is not merged into it.
+message TextBlockV3 {
+  option (motif.extension.v1.message).component = 276;
+
+  // Default font, size, and color; spans inherit unset values as in TextBlock.
+  TextStyle default_style = 1;
+
+  // Text alignment, wrapping, and line-height settings.
+  TextLayout layout = 2;
+
+  // Spans in display order, concatenated without implicit separators.
+  // An empty list produces empty text.
+  repeated TextSpanV3 spans = 3;
+
+  // Per-paragraph list styling in the resolved text, with TextBlock semantics:
+  // missing entries mean no list, extra entries are ignored, and numbering is
+  // derived. A property value containing newlines contributes paragraph breaks.
+  repeated ListKind paragraph_lists = 4;
+
+  // Provenance of default_style.color. An absent color remains inherited
+  // regardless of this field.
+  TextColorProvenance default_color_provenance = 5;
+}
+
+// A literal or property read with optional style overrides, which can follow
+// a text style asset. Fields 1 to 5 are those of TextSpanV2.
+message TextSpanV3 {
+  // Exactly one content source, including an explicitly empty literal.
+  oneof content {
+    option (buf.validate.oneof).required = true;
+
+    // Authored text; newline characters represent hard line breaks.
+    string literal = 1;
+
+    // A property resolved in the specified source context.
+    TextPropertyRead property = 2;
+  }
+
+  // The span's own style values. Unset values inherit TextBlockV3 defaults, as
+  // for TextSpan. A value is shadowed, not replaced, while text_style or the
+  // annotation's text style sets the same property.
+  TextStyle style = 3;
+
+  // Authored text that stands in for a property's resolved value during
+  // definition editing or explicit placeholder preview. Uses the span's
+  // style and block's layout.
+  //
+  // Does not supply a parameter default or instance value, and must not
+  // replace unresolved, invalid, or explicitly blank resolved values.
+  // Normal placed rendering and export use the actual resolved value.
+  //
+  // Absent means no authored placeholder; present but empty means an
+  // intentionally empty placeholder. Ignored for literal spans.
+  optional string placeholder = 4;
+
+  // Provenance of style.color. An absent color inherits regardless of this
+  // field.
+  TextColorProvenance color_provenance = 5;
+
+  // The text style asset (TextStyleAssetV2 or TextStyleAsset) this span
+  // follows. Unset means the span follows none.
+  //
+  // Each property the style sets, itself or through the styles it references
+  // in turn, governs the span: it takes precedence over the same property
+  // from the annotation's text style (see TextAnnotationStyleSource) and over
+  // `style`. A property the style leaves unset comes from the annotation's
+  // text style where that sets it, otherwise from `style`, otherwise from the
+  // block defaults. Where no annotation text style applies to the block, or
+  // it leaves a property unset, that layer sets nothing for that property.
+  // The style's justify does not apply to a span; alignment stays the block's.
+  //
+  // Values of `style` shadowed this way are retained, not cleared, and apply
+  // again once the style unsets the property, this field is cleared, or the
+  // reference stops resolving. A reference that does not resolve sets nothing.
+  //
+  // On a property span the style governs the span's whole resolved value,
+  // never part of it.
+  //
+  // An unset model is the model containing this text block, including its
+  // snapshot version when the block is loaded from one. The reference follows
+  // the latest library version, as StyleAssetReference does; a color style
+  // the referenced style pins stays pinned.
+  motif.data.style.v1.StyleAssetReference text_style = 6;
+}
