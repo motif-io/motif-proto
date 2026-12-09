@@ -725,6 +725,35 @@ message DimensionSource {
     // Picked point in the owning element's local coordinates, in meters.
     motif.data.geometry.v1.Point3 local_point = 1 [(buf.validate.field).required = true];
 
+    // Report the top or bottom of the owner while anchoring at the picked point.
+    message ElementHeight {
+      option (buf.validate.message).cel = {
+        id: "element_height_geometry_point_finite"
+        message: "height target coordinates must be finite"
+        expression: "!has(this.geometry_point) || (!this.geometry_point.x.isNan() && !this.geometry_point.x.isInf() && !this.geometry_point.y.isNan() && !this.geometry_point.y.isInf() && !this.geometry_point.z.isNan() && !this.geometry_point.z.isInf())"
+      };
+
+      // Which bound of the model element the height reports.
+      enum Bound {
+        BOUND_UNSPECIFIED = 0;
+        BOUND_TOP = 1;
+        BOUND_BOTTOM = 2;
+      }
+
+      Bound bound = 1 [
+        (buf.validate.field).enum.defined_only = true,
+        (buf.validate.field).enum.not_in = 0
+      ];
+
+      oneof target {
+        option (buf.validate.oneof).required = true;
+        // Owner-local ReferenceGeometry entry ID for the top or bottom face.
+        uint32 published_face = 2 [(buf.validate.field).uint32.gt = 0];
+        // Picked extremal vertex in the owning element's local coordinates, in meters.
+        motif.data.geometry.v1.Point3 geometry_point = 3;
+      }
+    }
+
     oneof attachment {
       option (buf.validate.oneof).required = true;
       // Follow the owner's placement at the stored local point.
@@ -734,6 +763,8 @@ message DimensionSource {
       uint32 published_face = 3 [(buf.validate.field).uint32.gt = 0];
       // Use the placed point's model X and Y at the owning plan view's cut height.
       google.protobuf.Empty plan_cut = 4;
+      // Report an element bound separately from the annotation's anchor.
+      ElementHeight element_height = 5;
     }
   }
 
