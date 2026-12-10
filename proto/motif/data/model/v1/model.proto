@@ -1571,6 +1571,9 @@ message CurveBasedGeometryCase {
 
     // Applies only when the resolved Curve2 contains a Circle2.
     CylinderUsingCurveRadiusDefinition circle_radius = 2;
+
+    // Applies only when the resolved Curve2 contains an Ellipse2 or a Nurbs2.
+    ExtrudedCurveUsingCurveOffsetDefinition curve_offset = 3;
   }
 }
 
@@ -1645,6 +1648,9 @@ message ReferenceGeometryEntry {
 
     // A cylindrical reference.
     UnboundedCylinder cylinder = 4;
+
+    // A reference surface swept from a curve along a straight direction.
+    UnboundedExtrudedCurve extruded_curve = 5;
   }
 }
 
@@ -1990,6 +1996,23 @@ message CylinderUsingCurveRadiusDefinition {
   ParametricExpression radius_offset = 3 [(buf.validate.field).required = true];
 }
 
+// Constructs an extruded-curve reference surface from a curve offset sideways
+// and swept along a coordinate system's Z axis.
+//
+// The curve is offset within its own plane, to the left of its tangent `u`,
+// along `(-u.y, u.x)`, for a positive offset, then lifted into three
+// dimensions by `coordinate_system`.
+message ExtrudedCurveUsingCurveOffsetDefinition {
+  // The two-dimensional curve to offset.
+  Curve2Input curve = 1 [(buf.validate.field).required = true];
+
+  // The coordinate system that lifts the curve into three dimensions.
+  CoordinateSystem3Input coordinate_system = 2 [(buf.validate.field).required = true];
+
+  // Signed distance from the curve, positive to its left.
+  ParametricExpression offset = 3 [(buf.validate.field).required = true];
+}
+
 // A concrete unbounded planar reference.
 message UnboundedPlane {
   // A point on the plane.
@@ -2015,6 +2038,25 @@ message UnboundedCylinder {
 
   // The cylinder radius.
   double radius = 3 [(buf.validate.field).double.gt = 0];
+}
+
+// A concrete reference surface swept from a curve along the Z axis of its
+// coordinate system, unbounded along that axis and bounded by the curve's
+// domain along the curve.
+//
+// Its points are `coordinate_system` applied to `c(t) + s * Z`, where `c` is
+// `curve` offset by `offset` to the left of its tangent, for every `t` in the
+// curve's domain and every real `s`. The curve is stored exactly; a reader
+// computes the offset itself.
+message UnboundedExtrudedCurve {
+  // The frame whose XY plane holds the curve. The surface runs along its Z axis.
+  motif.data.geometry.v1.CoordinateSystem3 coordinate_system = 1 [(buf.validate.field).required = true];
+
+  // The base curve, in the XY plane of `coordinate_system`.
+  motif.data.geometry.v1.Curve2 curve = 2 [(buf.validate.field).required = true];
+
+  // Signed distance from `curve`, positive to its left.
+  double offset = 3;
 }
 
 // Authored recipe for an asset's derived 2D drawing geometry (`Geometry2d`).
