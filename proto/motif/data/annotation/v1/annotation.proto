@@ -83,6 +83,17 @@ message TextAnnotation {
     gt: 0
     finite: true
   }];
+  // The anchor the annotation keeps for its left side while no leader is on
+  // that side. The first leader added to the left attaches at it. Ignored
+  // while a leader is on the left: the side's leaders carry its anchor in
+  // their own `anchor`. Unspecified keeps none, and a leader added to the
+  // left then attaches at the middle.
+  //
+  // An old reader ignores this field and does not write it back, so an
+  // annotation it saves keeps no anchor for the side.
+  AnnotationLeader.Anchor left_side_anchor = 12;
+  // As `left_side_anchor`, for the right side of the box.
+  AnnotationLeader.Anchor right_side_anchor = 13;
 }
 
 // One shoulder from the annotation to an elbow, branching to one or more heads.
@@ -657,11 +668,17 @@ message DimensionSource {
     message: "boundary face points require reader version 2 or higher"
     expression: "!has(this.boundary_face_point) || this.min_reader_version >= 2"
   };
+  option (buf.validate.message).cel = {
+    id: "element_point_requires_version_three"
+    message: "element points require reader version 3 or higher"
+    expression: "!has(this.element_point) || this.min_reader_version >= 3"
+  };
 
   // Minimum version needed to interpret and rewrite BOTH components. Version 1
   // is the initial circular contract. Version 2 adds spot elevation on boundary
-  // faces. Increase this when either component gains authored data or semantics
-  // that an older writer cannot preserve.
+  // perimeters. Version 3 adds owner-local element points. Increase this when
+  // either component gains authored data or semantics that an older writer
+  // cannot preserve.
   // Writers must explicitly set 1 or higher. Unlike contracts that treat unset
   // (0) as the initial version, zero is intentionally invalid for this pair.
   uint32 min_reader_version = 1 [(buf.validate.field).uint32.gte = 1];
@@ -708,6 +725,59 @@ message DimensionSource {
     uint32 face_reference_id = 4 [(buf.validate.field).uint32.gt = 0];
   }
 
+  // An owner-local point for a spot elevation. Requires min_reader_version >= 3.
+  message ElementPoint {
+    option (buf.validate.message).cel = {
+      id: "element_local_point_finite"
+      message: "element point coordinates must be finite"
+      expression: "!has(this.local_point) || (!this.local_point.x.isNan() && !this.local_point.x.isInf() && !this.local_point.y.isNan() && !this.local_point.y.isInf() && !this.local_point.z.isNan() && !this.local_point.z.isInf())"
+    };
+
+    // Picked point in the owning element's local coordinates, in meters.
+    motif.data.geometry.v1.Point3 local_point = 1 [(buf.validate.field).required = true];
+
+    // Report the top or bottom of the owner while anchoring at the picked point.
+    message ElementHeight {
+      // Which bound of the model element the height reports.
+      enum Bound {
+        BOUND_UNSPECIFIED = 0;
+        BOUND_TOP = 1;
+        BOUND_BOTTOM = 2;
+      }
+
+      Bound bound = 1 [
+        (buf.validate.field).enum.defined_only = true,
+        (buf.validate.field).enum.not_in = 0
+      ];
+
+      oneof target {
+        option (buf.validate.oneof).required = true;
+        // Owner-local ReferenceGeometry entry ID for the top or bottom face.
+        // Intersect its current plane along model Z at the marker's model X and Y.
+        // Leave the height unresolved if the plane is missing or parallel to model Z,
+        // or the intersection is not finite.
+        uint32 published_face = 2 [(buf.validate.field).uint32.gt = 0];
+        // Measure the maximum (Top) or minimum (Bottom) model-space Z of the
+        // owner's current, uncut physical geometry after applying its placement.
+        // Leave the height unresolved when that geometry is unavailable.
+        google.protobuf.Empty geometry_extremum = 3;
+      }
+    }
+
+    oneof attachment {
+      option (buf.validate.oneof).required = true;
+      // Follow the owner's placement at the stored local point.
+      google.protobuf.Empty geometry = 2;
+      // Project the placed point onto the current plane of this owner-local
+      // ReferenceGeometry entry ID.
+      uint32 published_face = 3 [(buf.validate.field).uint32.gt = 0];
+      // Use the placed point's model X and Y at the owning plan view's cut height.
+      google.protobuf.Empty plan_cut = 4;
+      // Report an element bound separately from the annotation's anchor.
+      ElementHeight element_height = 5;
+    }
+  }
+
   oneof selector {
     option (buf.validate.oneof).required = true;
     // The owner's Curve2. Its stable carrier uses the owner's CoordinateSystem3
@@ -723,6 +793,8 @@ message DimensionSource {
     PublishedDatum published_datum = 5;
     // A point on a slab or roof extrusion face perimeter.
     BoundaryFacePoint boundary_face_point = 6;
+    // A point picked on a model element for a spot elevation.
+    ElementPoint element_point = 7;
   }
 }
 
