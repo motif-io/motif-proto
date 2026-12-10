@@ -6,8 +6,10 @@ package motif.extension.v1;
 // `option (motif.extension.v1.message).quantity`.
 //
 // A kind says what a number measures (such as length or angle), not its unit.
-// Values are always stored in the SI unit for the kind's dimension: meters for
-// length, radians for angle, square meters for area.
+// A kind's canonical unit is the SI unit for its dimension: meters for length,
+// radians for angle, square meters for area. Fields store the canonical unit,
+// except a few older fields that store a scaled value and declare the scale
+// with `FieldQuantity.decimal_exponent`.
 //
 // Kinds with the same dimension are still separate kinds. For example,
 // `Length` and `PaperLength` cannot be added or compared.
@@ -54,7 +56,11 @@ message QuantityDimension {
 // values are encoded. Use `optional` on a new field when unset must differ
 // from zero.
 message FieldQuantity {
-  // Full name of a kind message, such as `motif.data.quantity.v1.Length`.
+  // Full name of a message marked with
+  // `option (motif.extension.v1.message).quantity`, such as
+  // `motif.data.quantity.v1.Length`. The name is a string, not an import:
+  // readers resolve it from a descriptor pool that also includes the kind's
+  // file.
   string type = 1;
 
   // Only for a few existing fields that store a scaled value: SI value =

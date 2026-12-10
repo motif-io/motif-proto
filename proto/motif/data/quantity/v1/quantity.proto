@@ -4,15 +4,14 @@ package motif.data.quantity.v1;
 
 import "motif/extension/v1/options.proto";
 
-// A distance in model space, such as wall height or duct diameter. Stored in
-// meters.
+// A distance in model space, such as wall height or duct diameter. In meters.
 message Length {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 1}
   };
 }
 
-// A distance on a printed sheet, such as text height. Stored in meters.
+// A distance on a printed sheet, such as text height. In meters.
 // Distinct from `Length` (cannot be added or compared).
 message PaperLength {
   option (motif.extension.v1.message).quantity = {
@@ -20,22 +19,21 @@ message PaperLength {
   };
 }
 
-// An area in model space, such as floor area. Stored in square meters.
+// An area in model space, such as floor area. In square meters.
 message Area {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 2}
   };
 }
 
-// A plane angle, such as a rotation or door swing. Stored in radians.
+// A plane angle, such as a rotation or door swing. In radians.
 message Angle {
   option (motif.extension.v1.message).quantity = {
     dimension: {angle: 1}
   };
 }
 
-// A dimensionless ratio, such as a scale factor. Stored as a fraction (0.5 is
-// 50%).
+// A dimensionless ratio, such as a scale factor, as a fraction: 0.5 is 50%.
 message Ratio {
   option (motif.extension.v1.message).quantity = {
     dimension: {}
