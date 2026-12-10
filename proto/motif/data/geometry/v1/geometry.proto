@@ -277,3 +277,80 @@ message Box2d {
   // Radians around the "up" axis
   double rotation = 3;
 }
+
+// <add>PLACEHOLDER: Shared source surface and curve primitives for review.
+// An infinite circular cylindrical supporting surface. Finite face membership,
+// orientation, axis extents and cap associations belong to its embedding type.
+message Cylinder {
+  Point3 axis_origin = 1 [(buf.validate.field).required = true];
+  UnitVector3 axis_direction = 2 [(buf.validate.field).required = true];
+  double radius = 3 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+}
+
+// A circle or circular arc in three-dimensional space. The frame is orthonormal
+// and right-handed: y_axis = z_axis cross x_axis. At angle t in radians,
+// p(t) = origin + radius * (cos(t) * x_axis + sin(t) * y_axis).
+message Circle3 {
+  CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  double radius = 2 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  Domain domain = 3;
+}
+
+// An ellipse or elliptical arc in the same frame and angular convention as
+// Circle3. X is the major axis: p(t) = origin + major * cos(t) * x_axis
+// + minor * sin(t) * y_axis. Both semi-axis lengths are positive.
+message Ellipse3 {
+  option (buf.validate.message).cel = {
+    id: "ellipse3.radii"
+    message: "ellipse major radius must be at least its minor radius"
+    expression: "this.major >= this.minor"
+  };
+
+  CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  double major = 2 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  double minor = 3 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  Domain domain = 4;
+}
+
+// A rational B-spline in three-dimensional space. Knots are distinct, strictly
+// increasing source values, with one positive multiplicity per knot. Degree is
+// polynomial degree, not order. Empty weights means unit weights; otherwise
+// there is one positive finite weight per control point.
+//
+// Non-periodic bases have sum(multiplicities) = control_points count + degree + 1.
+// Periodic bases retain their original cyclic control polygon and endpoint knot
+// multiplicities; do not clamp the basis or duplicate its control points. Their
+// endpoint multiplicities agree and each is at most degree; the control-point
+// count equals sum(multiplicities) minus one endpoint multiplicity.
+// basis_domain retains the finite source basis interval. For a periodic basis,
+// its length is the period, and domain is an unwrapped active trim in that
+// parameterization, which may cross the basis seam. An embedding type defines
+// its allowed trim length and resource bounds.
+message Nurbs3 {
+  uint32 degree = 1 [(buf.validate.field).uint32.gt = 0];
+  repeated Point3 control_points = 2;
+  repeated double knots = 3 [(buf.validate.field).repeated.items.double.finite = true];
+  repeated uint32 multiplicities = 4 [(buf.validate.field).repeated.items.uint32.gt = 0];
+  repeated double weights = 5 [(buf.validate.field).repeated.items.double = {
+    gt: 0
+    finite: true
+  }];
+  bool periodic = 6;
+  Domain basis_domain = 7 [(buf.validate.field).required = true];
+  // Omitted means the complete basis_domain. Embedding types may require an
+  // explicit active domain or impose a shorter trim.
+  Domain domain = 8;
+}
+// </add>

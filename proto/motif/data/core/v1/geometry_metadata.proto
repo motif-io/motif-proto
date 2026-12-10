@@ -1,0 +1,254 @@
+syntax = "proto3";
+
+package motif.data.core.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "motif/data/geometry/v1/geometry.proto";
+import "motif/extension/v1/options.proto";
+
+// <add>
+// CPU-side source topology supplied with the Mesh on the same logical owner and
+// model snapshot. The provider is responsible for a matching, valid pair. This
+// component does not change Mesh.data or its ordering.
+//
+// For an owner with supplied metadata, every externally visible snapshot must
+// contain a coherent pair or explicit unavailable. Publish Mesh and matching
+// available metadata together at each visible version or stage; sharing a
+// database transaction alone is insufficient if its changes can be observed
+// separately. Every relevant source, producer-binding or
+// mesh change must publish a current pair or explicit unavailable in the same
+// visible change, including changes that leave mesh bytes equal.
+// If source changes become visible before their derived geometry, publish
+// unavailable at that boundary unless the provider establishes that the retained
+// pair remains correct for the current source and binding.
+// If generation fails or the provider cannot establish correctness and current
+// source attribution, publish unavailable; the prior Mesh may remain for rendering.
+// A Mesh-only replacement must not leave earlier available metadata attached.
+// Component absence is valid for legacy or unprovided metadata; removal is reserved
+// for owner lifecycle teardown.
+//
+// A qualified snapshot-preserving copy may retain the pair together without
+// changing its geometry ordering or local indices. A copy or conversion that
+// changes geometry must supply matching metadata or explicit unavailable before
+// publication.
+// Available is the provider's assertion of correctness; no content checksum or
+// independent consumer verification of the pairing is required.
+//
+// Indices below address only this owner's paired Mesh and metadata tables. They
+// are not entity, model, data or representation references and are not indexed as
+// such. Element identity is local to a geometry entry and snapshot; these records
+// do not establish durable identity across regeneration or between placements.
+message GeometryMetadata {
+  option (motif.extension.v1.message).component = 278;
+
+  // Required semantic format, independent of the Protobuf schema version.
+  // Format 1 is defined here. Missing, zero or unsupported values
+  // disable acquisition from the entire component while preserving rendering.
+  optional uint32 format_version = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).uint32.gt = 0
+  ];
+
+  // Unavailable is a completed producer result, not pending client preparation.
+  oneof state {
+    option (buf.validate.oneof).required = true;
+
+    Available available = 2;
+    google.protobuf.Empty unavailable = 3;
+  }
+
+  message Available {
+    // Retired from the unpublished draft; do not reuse the field number or name.
+    reserved 1;
+    reserved "mesh_key";
+
+    // The provider certifies these tables against the paired Mesh. Geometry
+    // addresses must be unique. Missing tables or unassigned triangles provide
+    // no source-face capability. Empty Mesh.data permits empty tables.
+    repeated GeometryTable geometry_tables = 2;
+  }
+
+  message GeometryTable {
+    // Zero-based index into the paired Mesh.data, including actual emitted-body
+    // ordering when a producer skips a body.
+    uint32 geometry_index = 1;
+
+    // Face IDs are zero-based row indices in this list.
+    repeated FaceRecord faces = 2;
+
+    // Source-edge IDs are zero-based row indices in this separate namespace.
+    repeated SourceEdgeRecord source_edges = 3;
+
+    // Producer-certified segment uses. Preserve duplicated vertices and every
+    // use across seams or material partitions; never weld or infer by proximity.
+    repeated SourceSegment source_segments = 4;
+  }
+
+  message FaceRecord {
+    // <remove>
+    // Sorted, positive-count, bounded source-triangle ranges. A triangle may
+    // belong to at most one face in the entry. Ranges do not reorder Mesh.data.
+    // </remove>
+    // <add>
+    // Sorted, non-overlapping, positive-count ranges of source-triangle ordinals
+    // within this face. Each range is a contiguous run; a face may have several
+    // disjoint runs. For example, face A may own triangles 0 and 2 while face B
+    // owns triangle 1. No mesh reorder or contiguous-face grouping is required.
+    // A triangle may belong to at most one face across the entire entry.
+    // Providers check first_triangle + triangle_count without overflow and
+    // certify that every range lies within the paired triangle stream.
+    // </add>
+    repeated TriangleRange triangle_ranges = 1;
+
+    // Absence retains finite member-triangle selection without claiming an
+    // <remove>
+    // analytical surface. Member triangles, including holes, bound the surface.
+    // </remove>
+    // <add>
+    // analytical surface. Member triangles define the finite trimmed face,
+    // preserving holes and disconnected patches. A supporting surface or
+    // rectangular parameter domain does not fill holes or extend selection.
+    // </add>
+    oneof surface {
+      Plane plane = 2;
+      Cylinder cylinder = 3;
+    }
+  }
+
+  message TriangleRange {
+    uint32 first_triangle = 1;
+    uint32 triangle_count = 2 [(buf.validate.field).uint32.gt = 0];
+  }
+
+  // Orientation relative to a supporting plane normal or cylinder radial normal.
+  enum NormalSense {
+    NORMAL_SENSE_UNSPECIFIED = 0;
+    NORMAL_SENSE_FORWARD = 1;
+    NORMAL_SENSE_REVERSED = 2;
+  }
+
+  // All coordinates use finite doubles in the paired mesh's local coordinates
+  // and units. Placement transforms are external. Providers must establish that
+  // directions marked unit length are valid, without silently normalizing malformed
+  // source data.
+  // <remove>
+  // The unpublished Plane draft stored origin at field 1 and normal at field 2.
+  // </remove>
+  // <add>
+  // Face-specific orientation around a shared supporting plane. Finite member
+  // triangles retain the trimmed footprint, including holes; the supporting
+  // plane's rectangular domains never replace that membership.
+  message Plane {
+    // Retired unpublished fields. Never reinterpret their tags as a plane basis.
+    reserved 1, 2;
+    reserved "origin", "normal";
+
+    NormalSense normal_sense = 3 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+
+    // A finite origin, orthonormal unit frame and finite increasing distance
+    // domains in the paired mesh's coordinates and units. The provider certifies
+    // the domains as bounds for the member triangles. Raw source UV domains may
+    // use another parameterization and must not be copied without conversion.
+    // Retain an explicit source-parameter map only when a consumer needs it.
+    motif.data.geometry.v1.Plane basis = 4 [(buf.validate.field).required = true];
+  }
+  // </add>
+
+  message Cylinder {
+    // Retired unpublished primitive fields; the shared basis has a new tag.
+    reserved 1, 2, 3;
+    reserved "axis_origin", "axis_direction", "radius";
+
+    NormalSense normal_sense = 4 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+
+    // Finite, producer-certified axis extents and cap associations belong to
+    // this face wrapper, independently of its infinite supporting surface.
+    repeated AxisSpan axis_spans = 5;
+    motif.data.geometry.v1.Cylinder basis = 6 [(buf.validate.field).required = true];
+  }
+
+  message AxisSpan {
+    option (buf.validate.message).cel = {
+      id: "geometry_metadata.axis_span_order"
+      message: "axis span lower must be less than upper"
+      expression: "this.lower < this.upper"
+    };
+
+    // p(t) = axis_origin + t * axis_direction, with finite lower < upper.
+    double lower = 1 [(buf.validate.field).double.finite = true];
+    double upper = 2 [(buf.validate.field).double.finite = true];
+
+    // Must include the containing cylinder face, which retains target identity.
+    repeated FaceRef side_faces = 3 [(buf.validate.field).repeated.min_items = 1];
+    CapAssociation lower_cap = 4;
+    CapAssociation upper_cap = 5;
+  }
+
+  message CapAssociation {
+    // Faces on the same paired owner and snapshot, certified by the provider
+    // against the actual tables.
+    repeated FaceRef faces = 1 [(buf.validate.field).repeated.min_items = 1];
+
+    // Only an explicit producer-confirmed center enables a center target.
+    // Neither a span endpoint nor a triangle/face centroid implies one.
+    motif.data.geometry.v1.Point3 confirmed_center = 2;
+  }
+
+  message FaceRef {
+    uint32 geometry_index = 1;
+    uint32 face_id = 2;
+  }
+
+  message SourceEdgeRecord {
+    // Invalid or unsupported curve descriptors withhold only that curve
+    // capability; other provider-certified segment uses and faces remain usable.
+    oneof curve {
+      option (buf.validate.oneof).required = true;
+
+      SourceCurveDescriptor available = 1;
+      google.protobuf.Empty unavailable = 2;
+    }
+  }
+
+  message SourceSegment {
+    uint32 source_edge_id = 1;
+
+    // Indices into this entry's decoded position table before renderer
+    // conversion. The provider certifies the segment's correspondence to that
+    // buffer. Conversion must preserve or explicitly remap this correspondence.
+    // These are not triangle ordinals, runtime line-primitive IDs, another
+    // position buffer or durable references.
+    uint32 start_vertex = 2;
+    uint32 end_vertex = 3;
+  }
+
+  message SourceCurveDescriptor {
+    // Retired unpublished curve payloads are not reinterpreted as shared types.
+    reserved 1, 2, 3, 4, 5;
+    reserved "trim", "line", "circle", "ellipse", "b_spline";
+
+    // The shared primitive's domain is the finite active edge trim. Line3 uses
+    // distance along its unit direction. A non-unit source direction therefore
+    // requires scaling both trim endpoints by its positive length; changing the
+    // direction alone changes the edge. Circular/elliptical parameters are
+    // radians in the retained source frame. Nurbs3 retains its source knot basis.
+    // Periodic active trims are unwrapped and cover at most one basis period.
+    // Missing or invalid domains withhold only this analytical curve capability.
+    oneof basis {
+      option (buf.validate.oneof).required = true;
+
+      motif.data.geometry.v1.Line3 line_basis = 6;
+      motif.data.geometry.v1.Circle3 circle_basis = 7;
+      motif.data.geometry.v1.Ellipse3 ellipse_basis = 8;
+      motif.data.geometry.v1.Nurbs3 nurbs_basis = 9;
+    }
+  }
+}
+// </add>
