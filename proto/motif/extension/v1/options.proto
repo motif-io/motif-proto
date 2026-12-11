@@ -10,6 +10,7 @@ package motif.extension.v1;
 
 import "google/protobuf/descriptor.proto";
 import "google/protobuf/empty.proto";
+import "motif/extension/v1/quantity.proto";
 import "motif/extension/v1/type.proto";
 
 // Motif message options.
@@ -35,6 +36,10 @@ message MotifMessageOptions {
   // Marks the component as auxiliary when present. Source content authored by
   // or on behalf of the user MUST NOT be captured as auxiliary.
   google.protobuf.Empty auxiliary = 2;
+
+  // Marks an empty message as a quantity kind (such as length or angle) and
+  // sets its dimension. See `QuantitySpec`.
+  QuantitySpec quantity = 3;
 }
 
 // Motif options applied to a field, via `option (motif.extension.v1.field)`.
@@ -42,4 +47,7 @@ message MotifFieldOptions {
   // Declares the expected type for a DataReference field. Should be set on all
   // DataReference fields.
   TypeSpec data_reference_expected_type = 1;
+
+  // Names the quantity kind a field holds. See `FieldQuantity`.
+  FieldQuantity quantity = 2;
 }
