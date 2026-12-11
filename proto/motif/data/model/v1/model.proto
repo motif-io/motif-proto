@@ -437,6 +437,18 @@ message ParameterDeclaration {
   // declaration written before this field carries the same meaning it had
   // previously.
   ParameterMode mode = 8;
+
+  // The kind of quantity a TYPE_DOUBLE parameter holds: the full name of a
+  // message marked with `option (motif.extension.v1.message).quantity`, such
+  // as `motif.data.quantity.v1.Angle`. Values are in the kind's canonical SI
+  // unit. Unset means `motif.data.quantity.v1.Length`, so a declaration written
+  // before this field carries the same meaning it had previously. Ignored for
+  // other types.
+  //
+  // The value must match the kind's full name exactly; there is no
+  // normalization. Only an empty value means `Length`: a name the reader
+  // cannot resolve reads as a plain number, and is kept as is.
+  string quantity = 9;
 }
 
 // One option in a TYPE_STRING parameter's closed choice set.
