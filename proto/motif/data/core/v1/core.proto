@@ -269,6 +269,9 @@ message ForeignPropertyDefinition {
   // Full name of the kind of quantity the numbers are, such as
   // `motif.data.quantity.v1.Length`. Values are in the kind's canonical SI
   // unit. Empty for plain numbers.
+  //
+  // The value must match the kind's full name exactly; there is no
+  // normalization.
   string quantity = 1;
 
   // The source's identifier for the property's type, verbatim and with its
