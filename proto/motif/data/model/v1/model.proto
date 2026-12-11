@@ -444,6 +444,10 @@ message ParameterDeclaration {
   // unit. Unset means `motif.data.quantity.v1.Length`, so a declaration written
   // before this field carries the same meaning it had previously. Ignored for
   // other types.
+  //
+  // The value must match the kind's full name exactly. Readers do not
+  // normalize it, so a difference in case, a leading dot, or surrounding
+  // whitespace names a different kind, or none.
   string quantity = 9;
 }
 
