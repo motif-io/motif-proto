@@ -27,7 +27,8 @@ enum TagCategory {
   TAG_CATEGORY_VIEW = 6;
   // Level datum heads. The datum analogue of TAG_CATEGORY_GRID.
   TAG_CATEGORY_LEVEL = 7;
-  // TODO: TAG_CATEGORY_WALL in a follow-up MR.
+  // Wall-hosted element tags.
+  TAG_CATEGORY_WALL = 8;
 }
 
 // Whether a tag field value is static or dynamically bound.
