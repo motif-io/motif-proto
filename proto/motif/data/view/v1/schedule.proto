@@ -85,7 +85,9 @@ message ScheduleDefinition {
 // between them take no room. A group naming no column, or ending before it
 // starts, is skipped.
 message ColumnGroup {
+  // ID of the first column the group spans.
   uint32 first_column_id = 1 [(buf.validate.field).uint32.gt = 0];
+  // ID of the last column the group spans.
   uint32 last_column_id = 2 [(buf.validate.field).uint32.gt = 0];
 
   // The printed label.
@@ -213,6 +215,7 @@ enum ScheduleAggregation {
 
 // What a schedule column reads.
 message ScheduleColumnSource {
+  // The kind of value the column reads. Exactly one is required.
   oneof source {
     option (buf.validate.oneof).required = true;
 

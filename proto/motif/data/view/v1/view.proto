@@ -317,6 +317,8 @@ message LevelTagOverride {
     gte: 0
     finite: true
   }];
+  // Distance inward from the inherited right endpoint, in model meters. See
+  // `left_trim`.
   optional double right_trim = 4 [(buf.validate.field).double = {
     gte: 0
     finite: true
@@ -324,10 +326,15 @@ message LevelTagOverride {
 
   // Visible ends of a level datum, as seen in the host view.
   enum Ends {
+    // Invalid.
     ENDS_UNSPECIFIED = 0;
+    // Only the left end shows its head and label.
     ENDS_LEFT = 1;
+    // Only the right end shows its head and label.
     ENDS_RIGHT = 2;
+    // Both ends show their heads and labels.
     ENDS_BOTH = 3;
+    // Neither end shows a head or label; the datum line remains.
     ENDS_NONE = 4;
   }
 }
@@ -599,6 +606,8 @@ message ViewGraphicStyleReference {
 message ViewFilterRules {
   option (motif.extension.v1.message).component = 243;
 
+  // The rules, in priority order: the first rule has the highest priority. At
+  // most 1,000.
   repeated ViewFilterRule rules = 1 [(buf.validate.field).repeated.max_items = 1000];
 
   // One override. A new way to select is a new filter node, which makes the
@@ -640,7 +649,9 @@ message ViewFilterRules {
 enum ViewFilterVisibility {
   // Sets no visibility.
   VIEW_FILTER_VISIBILITY_UNSPECIFIED = 0;
+  // Hides the selected elements.
   VIEW_FILTER_VISIBILITY_HIDE = 1;
+  // Shows the selected elements.
   VIEW_FILTER_VISIBILITY_SHOW = 2;
 }
 

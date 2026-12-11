@@ -79,7 +79,7 @@ message RelativeElevation {
   option (motif.extension.v1.message).component = 14;
 
   // The elevation, relative to the model's zero, in meters.
-  double elevation = 1;
+  double elevation = 1 [(motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}];
 }
 
 // The bounding rectangle of a level — center position plus axis spans, all in
@@ -384,13 +384,21 @@ message ParameterDeclaration {
   // Defaults selected according to the consuming model's configured length
   // unit. Values are stored in canonical units.
   message PerLengthUnitDefaults {
+    // Default used when the model's length unit is millimeters.
     google.protobuf.Any millimeter = 1;
+    // Default used when the model's length unit is centimeters.
     google.protobuf.Any centimeter = 2;
+    // Default used when the model's length unit is meters.
     google.protobuf.Any meter = 3;
+    // Default used when the model's length unit is kilometers.
     google.protobuf.Any kilometer = 4;
+    // Default used when the model's length unit is inches.
     google.protobuf.Any inch = 5;
+    // Default used when the model's length unit is feet.
     google.protobuf.Any foot = 6;
+    // Default used when the model's length unit is yards.
     google.protobuf.Any yard = 7;
+    // Default used when the model's length unit is miles.
     google.protobuf.Any mile = 8;
   }
 
@@ -2136,6 +2144,7 @@ message Geometry2dConstruction {
 
 // How an entry's local 2D frame is derived.
 message Geometry2dFrame {
+  // The kind of frame. Exactly one is required.
   oneof source {
     option (buf.validate.oneof).required = true;
 
@@ -2152,8 +2161,11 @@ message Geometry2dFrame {
 // direction. A direction is normalized at construction, so it need not evaluate
 // to a unit vector.
 message Vec3Expr {
+  // The X component. Required.
   ParametricExpression x = 1 [(buf.validate.field).required = true];
+  // The Y component. Required.
   ParametricExpression y = 2 [(buf.validate.field).required = true];
+  // The Z component. Required.
   ParametricExpression z = 3 [(buf.validate.field).required = true];
 }
 
@@ -2167,14 +2179,18 @@ message Vec3Expr {
 // `BuiltinAssetConfiguration.FrameExpr`, which deliberately forbids
 // parameter-dependent axes.)
 message Geometry2dLocalFrame {
+  // The point the drawing plane passes through, used as the 2D origin. Required.
   Vec3Expr origin = 1 [(buf.validate.field).required = true];
+  // The direction of the 2D +X axis. Required.
   Vec3Expr x_axis = 2 [(buf.validate.field).required = true];
+  // The drawing plane's normal. The 2D +Y axis is `z_axis × x_axis`. Required.
   Vec3Expr z_axis = 3 [(buf.validate.field).required = true];
 }
 
 // One constructed 2D curve. Every scalar is a `ParametricExpression`, so the
 // curve follows the instance's resolved parameters.
 message Geometry2dCurveConstruction {
+  // The curve's shape. Exactly one is required.
   oneof kind {
     option (buf.validate.oneof).required = true;
 
@@ -2188,9 +2204,13 @@ message Geometry2dCurveConstruction {
 
 // A line segment between two expression-valued endpoints, in the entry frame.
 message Line2Construction {
+  // X coordinate of the start point, in the entry frame. Required.
   ParametricExpression start_x = 1 [(buf.validate.field).required = true];
+  // Y coordinate of the start point, in the entry frame. Required.
   ParametricExpression start_y = 2 [(buf.validate.field).required = true];
+  // X coordinate of the end point, in the entry frame. Required.
   ParametricExpression end_x = 3 [(buf.validate.field).required = true];
+  // Y coordinate of the end point, in the entry frame. Required.
   ParametricExpression end_y = 4 [(buf.validate.field).required = true];
 }
 
@@ -2199,10 +2219,17 @@ message Line2Construction {
 // from `start_angle` by `sweep_angle` (counterclockwise when positive), so a
 // parameter-selected sign flips the sweep direction.
 message Arc2Construction {
+  // X coordinate of the arc's center, in the entry frame. Required.
   ParametricExpression center_x = 1 [(buf.validate.field).required = true];
+  // Y coordinate of the arc's center, in the entry frame. Required.
   ParametricExpression center_y = 2 [(buf.validate.field).required = true];
+  // The arc's radius. Required.
   ParametricExpression radius = 3 [(buf.validate.field).required = true];
+  // Angle of the arc's start point, in radians from the frame's +X axis.
+  // Required.
   ParametricExpression start_angle = 4 [(buf.validate.field).required = true];
+  // Angle the arc sweeps from `start_angle`, in radians; positive is
+  // counterclockwise. Required.
   ParametricExpression sweep_angle = 5 [(buf.validate.field).required = true];
 }
 
