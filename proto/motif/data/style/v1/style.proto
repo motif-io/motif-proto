@@ -365,6 +365,14 @@ message GeometryStyle {
 
   // Fill color and opacity. Unset leaves the fill unset.
   FillStyle fill = 2;
+
+  // Whether this channel draws the fill. Unset inherits visibility, independently
+  // of fill color and opacity.
+  optional bool show_fill = 3;
+
+  // Whether this channel draws edges. Unset inherits visibility, independently
+  // of the line properties. This does not control annotation ink.
+  optional bool show_edge = 4;
 }
 
 // A named graphic style: cut and projection appearance. Lives on an asset
@@ -435,10 +443,9 @@ message GeometryStyleSource {
     GeometryStyle properties = 1;
 
     // An asset carrying ShapeStyleAsset or ShapeStyleAssetV2. Resolve the
-    // Shape's fill color, fill opacity, and border line properties using its
-    // own style composition rules. These are the only Shape properties the
-    // channel uses. A missing asset or an asset of the wrong kind contributes
-    // no properties.
+    // Shape's fill color, fill opacity, border line properties, and fill and
+    // border visibility using its own style composition rules. A missing asset
+    // or an asset of the wrong kind contributes no properties.
     //
     // Apply the pinned resolution policy throughout the Shape's dependencies,
     // including its fill color and border line and their references.
