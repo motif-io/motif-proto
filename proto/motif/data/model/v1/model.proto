@@ -445,9 +445,8 @@ message ParameterDeclaration {
   // before this field carries the same meaning it had previously. Ignored for
   // other types.
   //
-  // The value must match the kind's full name exactly. Readers do not
-  // normalize it, so a difference in case, a leading dot, or surrounding
-  // whitespace names a different kind, or none.
+  // The value must match the kind's full name exactly; there is no
+  // normalization.
   string quantity = 9;
 }
 
