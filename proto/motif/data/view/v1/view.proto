@@ -165,6 +165,21 @@ message ModelEdges {
   optional uint32 pen_size = 6;
 }
 
+// <add>The render-style preset a view is displayed with. Lives on the view
+// entity.
+//
+// Absent from a view means the view keeps its view-kind default appearance.
+// The view's shadows preference is stored separately, in the camera's
+// `Lighting`, and selecting a preset does not change it.</add>
+message ViewRenderStyle {
+  option (motif.extension.v1.message).component = 276;
+
+  // <add>Stable identifier of the selected preset, such as `shaded`,
+  // `consistent_color` or `drawing`. Not a display label. Readers must
+  // preserve an identifier they do not recognize.</add>
+  string preset_id = 1;
+}
+
 // Defines a view's clipping bounds: the level-anchored planes that bound a
 // plan-family view's depth slice, plus the depth-clipping switch that applies to
 // every view kind.
