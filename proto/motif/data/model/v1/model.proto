@@ -1996,7 +1996,7 @@ message CylinderUsingCurveRadiusDefinition {
   ParametricExpression radius_offset = 3 [(buf.validate.field).required = true];
 }
 
-// Constructs an extruded-curve reference surface from a curve offset sideways
+// Constructs an extruded reference surface from a curve offset sideways
 // and swept along a coordinate system's Z axis.
 //
 // The curve is offset within its own plane, to the left of its tangent `u`,
