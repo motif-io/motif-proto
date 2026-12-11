@@ -14,6 +14,7 @@ import "buf/validate/validate.proto";
 // the evaluator. A missing referenced variable or an unset or unsupported node
 // is an evaluation error.
 message ScalarExpression {
+  // The node at the root of this expression. Exactly one is required.
   oneof expression {
     option (buf.validate.oneof).required = true;
 

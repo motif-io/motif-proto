@@ -11,6 +11,10 @@ lint:
   use:
     - STANDARD
     - MOTIF
+    - COMMENTS
+  ignore_only:
+    COMMENTS:
+      - proto/thirdparty/bhom
 breaking:
   use:
     - FILE

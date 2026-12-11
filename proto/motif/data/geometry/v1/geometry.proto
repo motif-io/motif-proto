@@ -185,6 +185,7 @@ message Size2 {
 // Further requirements (closure, shared endpoints, winding) are defined by
 // the message that embeds this list.
 message Curve2List {
+  // The segments, in order.
   repeated Curve2 curves = 1;
 }
 
@@ -272,7 +273,9 @@ message Plane {
 
 // A 2d rect with rotation.
 message Box2d {
+  // The rectangle's origin point.
   Point3 origin = 1;
+  // The rectangle's width and height.
   Size2 size = 2;
   // Radians around the "up" axis
   double rotation = 3;

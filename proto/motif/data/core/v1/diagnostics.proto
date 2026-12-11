@@ -11,6 +11,8 @@ import "motif/extension/v1/reference.proto";
 message ModelDiagnostic {
   option (motif.extension.v1.message).component = 180;
 
+  // The kind of diagnostic, which selects the localized string template that
+  // `parameters` fill. Unspecified falls back to the external fallback text.
   DiagnosticType type = 1;
 
   // Values substituted into Motif-localized string template mapped from the DiagnosticType
