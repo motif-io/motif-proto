@@ -1573,7 +1573,7 @@ message CurveBasedGeometryCase {
     CylinderUsingCurveRadiusDefinition circle_radius = 2;
 
     // Applies only when the resolved Curve2 contains an Ellipse2 or a Nurbs2.
-    ExtrudedCurveUsingCurveOffsetDefinition curve_offset = 3;
+    ExtrudedSurfaceUsingCurveOffsetDefinition curve_offset = 3;
   }
 }
 
