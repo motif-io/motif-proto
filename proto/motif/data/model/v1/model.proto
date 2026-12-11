@@ -1650,7 +1650,7 @@ message ReferenceGeometryEntry {
     UnboundedCylinder cylinder = 4;
 
     // A reference surface swept from a curve along a straight direction.
-    UnboundedExtrudedCurve extruded_curve = 5;
+    UnboundedExtrudedSurface extruded_surface = 5;
   }
 }
 
@@ -2002,7 +2002,7 @@ message CylinderUsingCurveRadiusDefinition {
 // The curve is offset within its own plane, to the left of its tangent `u`,
 // along `(-u.y, u.x)`, for a positive offset, then lifted into three
 // dimensions by `coordinate_system`.
-message ExtrudedCurveUsingCurveOffsetDefinition {
+message ExtrudedSurfaceUsingCurveOffsetDefinition {
   // The two-dimensional curve to offset.
   Curve2Input curve = 1 [(buf.validate.field).required = true];
 
@@ -2048,7 +2048,7 @@ message UnboundedCylinder {
 // `curve` offset by `offset` to the left of its tangent, for every `t` in the
 // curve's domain and every real `s`. The curve is stored exactly; a reader
 // computes the offset itself.
-message UnboundedExtrudedCurve {
+message UnboundedExtrudedSurface {
   // The frame whose XY plane holds the curve. The surface runs along its Z axis.
   motif.data.geometry.v1.CoordinateSystem3 coordinate_system = 1 [(buf.validate.field).required = true];
 
