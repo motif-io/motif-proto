@@ -1330,6 +1330,160 @@ message HostedBehavior {
   }];
 }
 
+// The saved placement origin of a non-parametric group.
+//
+// A group is an entity with `motif.data.core.v1.Asset`,
+// `motif.data.core.v1.AssignedName`, and `PlacementOrigin`. Each element the
+// group owns carries `motif.data.core.v1.Member` pointing at the group. The
+// group's placement is an `motif.data.core.v1.Instance` pointing at the group,
+// with its `motif.data.core.v1.Isometry`. A group nested in another is an
+// `Instance` of its own group entity, not a copy of the nested elements. This
+// component stores only the origin.
+//
+// A group and every instance of it are in one model. An instance of a group
+// leaves `motif.data.core.v1.Instance.model` unset.
+//
+// `origin` is in meters, in the same coordinates as the members. A writer sets
+// it at creation and must not change it when members change. Placing an
+// instance maps this point through the instance isometry. The origin is not
+// stored on the instance.
+//
+// Host relationships:
+//
+// - A host in the member tree of the element's own group stays on the
+//   element's `HostedBehavior`, so every instance shares it. The member tree
+//   is the group's direct members plus the members of every group nested
+//   inside it.
+// - Any other host is an `ExternalHostBinding` on an `InstanceExternalHosts`,
+//   and the element's face is `GroupMemberMatingFace`. The instances that
+//   carry the binding are stated on `InstanceExternalHosts`.
+message PlacementOrigin {
+  option (motif.extension.v1.message).component = 275;
+
+  // Placement origin, in meters. Required.
+  motif.data.geometry.v1.Point3 origin = 1 [(buf.validate.field).required = true];
+}
+
+// The face a group member mates to a host outside the member tree of the
+// group that element is a `Member` of.
+//
+// Lives on the element. The face is part of the element, so changing it
+// changes every instance. It is not a per-instance binding. An element that
+// has an entry on any instance carries it. A host in that member tree uses
+// `HostedBehavior.mating_reference` instead. What a writer must not write is
+// stated on `InstanceExternalHosts`.
+message GroupMemberMatingFace {
+  option (motif.extension.v1.message).component = 276;
+
+  // The element's own `ReferenceGeometry` (target = this element) and, in the
+  // path, the entry that mates to the host. Names no other model. Required.
+  motif.extension.v1.DataReference mating_reference = 1 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.model.v1.ReferenceGeometry"
+    }
+  ];
+}
+
+// External host bindings for one instance of a group.
+//
+// Lives on the instance and is absent when the instance has no external host.
+// Each entry seats one element on a host outside the member tree of the group
+// that element is a `Member` of. The seat uses the same host face, parametric
+// coordinate, angle, and host frame as `HostedBehavior`. The element's mating
+// face is `GroupMemberMatingFace`, and the resolved placement is not stored.
+//
+// Which instance carries the entry depends on where the host is:
+//
+// - The host is outside the placed group's member tree. The entry is on that
+//   placed instance. Example: a window `W` is a member of group `G`, and its
+//   wall is not in `G`. Placing `G` at the model root puts the entry on that
+//   placed instance. Each placed instance has its own entry, so repairing one
+//   leaves the others alone.
+// - The host is in an enclosing group, and outside the member tree of the
+//   element's own group. The entry is on the outermost instance whose member
+//   tree contains the element and not the host. Example: group `N` contains a
+//   door `D`, and `N` is nested in group `A`. The door's wall is a member of
+//   `A` but not of `N`. The entry is on `N`'s instance inside `A`, so every
+//   placement of `A` shares that entry.
+//
+// Several elements can mate to the same outside host. Each one has its own
+// `ExternalHostBinding`, so two children of a group that both mate to one
+// outside wall give two entries on the same instance.
+//
+// The seat is in the frame the instance lives in: the model's frame for an
+// instance placed at the model root, or the enclosing group's frame for an
+// instance nested in a group. Each placement of that enclosing group maps the
+// seat with its own isometry. That is why the placements share the entry.
+//
+// A writer must not write:
+//
+// - an entry on any instance other than the one that carries it, as above;
+// - a second entry for the same member on this instance;
+// - an entry whose member has no `GroupMemberMatingFace`;
+// - an entry whose member also carries `HostedBehavior`;
+// - an entry whose host is in the member tree of the group the member is a
+//   `Member` of;
+// - an entry whose member is not in this instance's member tree;
+// - both `HostedBehavior` and `GroupMemberMatingFace` on the same element; or
+// - a reference that names another model: `Instance.model` on this instance,
+//   or `DataReference.model` on a reference in this component.
+//
+// A reader treats a member's placement as an incomplete evaluation when the
+// element carries both faces, when the member has an entry but no
+// `GroupMemberMatingFace`, when this instance has two entries for the member,
+// or when a reference in the entry or in the member's mating face does not
+// resolve. It does not pick one face or one entry. When an element carries
+// `GroupMemberMatingFace` and an instance has no entry for it, the element is
+// not seated on an external host in that instance.
+message InstanceExternalHosts {
+  option (motif.extension.v1.message).component = 277;
+
+  // One entry per externally hosted member of this instance. At least one.
+  repeated ExternalHostBinding bindings = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// One element of a group, seated on a host outside the member tree of the
+// group that element is a `Member` of.
+message ExternalHostBinding {
+  // The element this entry seats. It is in this instance's member tree: a
+  // direct member, or a member of a group nested inside it. Resolved in the
+  // model that contains the instance. Required.
+  motif.extension.v1.EntityReference member = 1 [(buf.validate.field).required = true];
+
+  // The host face: the host's `ReferenceGeometry` (target = the host entity)
+  // and, in the path, the entry that is the face. Required.
+  motif.extension.v1.DataReference host_surface = 2 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.model.v1.ReferenceGeometry"
+    }
+  ];
+
+  // Parametric coordinate on `host_surface`. Required.
+  motif.extension.v1.DataReference parametric_coordinate = 3 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.geometry.v1.Point2"
+    }
+  ];
+
+  // Same as `HostedBehavior.angle_about_face_normal`. Unset means no rotation.
+  motif.extension.v1.DataReference angle_about_face_normal = 4 [(motif.extension.v1.field).data_reference_expected_type = {kind: TYPE_DOUBLE}];
+
+  // Same as `HostedBehavior.host_frame_transform`. Unset means the face is
+  // already in the frame the seat is in, stated on `InstanceExternalHosts`.
+  // `this_entity` would name the instance that carries this binding, not the
+  // host, so that rejection stands.
+  motif.extension.v1.DataReference host_frame_transform = 5 [(motif.extension.v1.field).data_reference_expected_type = {
+    kind: TYPE_MESSAGE
+    type_name: "motif.data.core.v1.Isometry"
+  }];
+}
+
 // A behavior which subtracts one profile solid from a target geometry.
 //
 // Regeneration reads the target geometry, builds a profile solid from the
