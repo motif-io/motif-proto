@@ -244,6 +244,48 @@ message ForeignProperties {
   map<string, ScalarValue> properties = 1;
 }
 
+// How to read the numbers in a model's `ForeignProperties`.
+//
+// Lives on the model entity (the model's sentinel entity), and a model holds at
+// most one. It describes only that model's own entities. Whoever writes the
+// model's `ForeignProperties` keeps it current, writing each definition in the
+// same changeset as the values it describes, or a later one.
+message ForeignPropertyDefinitions {
+  option (motif.extension.v1.message).component = 276;
+
+  // One definition per property key that holds numbers, keyed identically to
+  // `ForeignProperties.properties`. Keys holding text or booleans have no
+  // entry. An entry for a key that no longer holds any values is harmless.
+  map<string, ForeignPropertyDefinition> definitions = 1;
+
+  // The writer's own version of the mapping that produced these definitions,
+  // so a writer can tell when a model needs a full republish. Readers ignore
+  // it.
+  uint32 mapping_version = 2;
+}
+
+// How to read the numbers stored under one foreign property key.
+message ForeignPropertyDefinition {
+  // Full name of the kind of quantity the numbers are, such as
+  // `motif.data.quantity.v1.Length`. Values are in the kind's canonical SI
+  // unit. Empty for plain numbers.
+  //
+  // The value must match the kind's full name exactly; there is no
+  // normalization.
+  string quantity = 1;
+
+  // The source's identifier for the property's type, verbatim and with its
+  // version, such as `autodesk.spec.aec.hvac:airFlow-2.0.0`. Record of where
+  // the value came from; never parsed. May be empty.
+  string source_type = 2;
+
+  // The source's identifier for the unit it displayed the property in,
+  // verbatim and with its version, such as
+  // `autodesk.unit.unit:cubicFeetPerMinute-1.0.1`. Record of where the value
+  // came from; never parsed. May be empty.
+  string source_unit = 3;
+}
+
 // A thumbnail representation for an entity.
 message ThumbnailRepresentation {
   option (motif.extension.v1.message).component = 40;
