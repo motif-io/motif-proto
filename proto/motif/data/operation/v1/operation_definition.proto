@@ -23,4 +23,7 @@ message OperationDefinition {
 
   // Output slot declarations, including types and cardinalities.
   motif.operations.declarations.v1.OutputDeclarations outputs = 2;
+
+  // Human-readable summary of what the operation does.
+  optional string description = 3;
 }
