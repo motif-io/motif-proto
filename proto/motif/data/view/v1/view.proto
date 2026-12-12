@@ -181,15 +181,13 @@ message ViewRenderStyle {
 // A built-in render-style preset for a view. The value names the preset, not
 // its display label.
 enum ViewRenderPreset {
-  // No preset: the view keeps its view-kind default appearance.
+  // No preset.
   VIEW_RENDER_PRESET_UNSPECIFIED = 0;
-  // Lit model surfaces with their source materials. Shadows follow the view's
-  // separate shadows preference.
+  // The Shaded preset.
   VIEW_RENDER_PRESET_SHADED = 1;
-  // Unlit model surfaces in a uniform color, without directional shading,
-  // shadows or ambient occlusion.
+  // The Consistent Color preset.
   VIEW_RENDER_PRESET_CONSISTENT_COLOR = 2;
-  // A drawing-style appearance with hidden lines removed.
+  // The Drawing preset.
   VIEW_RENDER_PRESET_DRAWING = 3;
 }
 
