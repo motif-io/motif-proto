@@ -174,9 +174,23 @@ message ModelEdges {
 message ViewRenderStyle {
   option (motif.extension.v1.message).component = 276;
 
-  // Stable identifier of the selected preset, such as `shaded`,
-  // `consistent_color` or `drawing`. Not a display label. 
-  string preset_id = 1;
+  // The selected preset.
+  ViewRenderPreset preset = 1;
+}
+
+// A built-in render-style preset for a view. The value names the preset, not
+// its display label.
+enum ViewRenderPreset {
+  // No preset: the view keeps its view-kind default appearance.
+  VIEW_RENDER_PRESET_UNSPECIFIED = 0;
+  // Lit model surfaces with their source materials. Shadows follow the view's
+  // separate shadows preference.
+  VIEW_RENDER_PRESET_SHADED = 1;
+  // Unlit model surfaces in a uniform color, without directional shading,
+  // shadows or ambient occlusion.
+  VIEW_RENDER_PRESET_CONSISTENT_COLOR = 2;
+  // A drawing-style appearance with hidden lines removed.
+  VIEW_RENDER_PRESET_DRAWING = 3;
 }
 
 // Defines a view's clipping bounds: the level-anchored planes that bound a
