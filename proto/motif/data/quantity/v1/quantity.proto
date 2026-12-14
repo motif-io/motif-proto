@@ -39,3 +39,92 @@ message Ratio {
     dimension: {}
   };
 }
+
+// A volume, such as a room or tank volume. In cubic meters.
+message Volume {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 3}
+  };
+}
+
+// A volume per unit time, such as duct air flow or pipe water flow. In cubic
+// meters per second.
+message VolumeFlowRate {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 3
+      time: -1
+    }
+  };
+}
+
+// A force per unit area, such as duct static pressure or a structural stress.
+// In pascals.
+message Pressure {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A rate of energy transfer, such as an electrical load or a heating
+// capacity. In watts. Distinct from apparent power in volt-amperes.
+message Power {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 2
+      time: -3
+    }
+  };
+}
+
+// A speed, such as duct air velocity. In meters per second.
+message Velocity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 1
+      time: -1
+    }
+  };
+}
+
+// A mass, such as the weight of a fixture. In kilograms.
+message Mass {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {mass: 1}
+  };
+}
+
+// A force, such as a structural load. In newtons.
+message Force {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 1
+      time: -2
+    }
+  };
+}
+
+// An electric current, such as a circuit's rated current. In amperes.
+message ElectricCurrent {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {current: 1}
+  };
+}
+
+// An electric potential difference, such as a circuit's voltage. In volts.
+message ElectricPotential {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 2
+      time: -3
+      current: -1
+    }
+  };
+}
