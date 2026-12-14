@@ -236,7 +236,8 @@ message ScalarValue {
   }
 }
 
-// Arbitrary externally-sourced properties carried on an entity.
+// Arbitrary externally-sourced properties carried on an entity. The model's
+// `ForeignPropertyDefinitions` says how to read their numbers.
 message ForeignProperties {
   option (motif.extension.v1.message).component = 38;
 
@@ -247,28 +248,37 @@ message ForeignProperties {
 // How to read the numbers in a model's `ForeignProperties`.
 //
 // Lives on the model entity (the model's sentinel entity), and a model holds at
-// most one. It describes only that model's own entities. Whoever writes the
-// model's `ForeignProperties` keeps it current, writing each definition in the
-// same changeset as the values it describes, or a later one.
+// most one. It describes only that model's own entities.
+//
+// One writer owns a model's `ForeignProperties` and keeps this current. A
+// changed definition is written in the same changeset as the values it
+// describes. A new one may come in a later changeset, since numbers without a
+// definition read as having no kind.
 message ForeignPropertyDefinitions {
   option (motif.extension.v1.message).component = 277;
 
   // One definition per property key that holds numbers, keyed identically to
-  // `ForeignProperties.properties`. Keys holding text or booleans have no
-  // entry. An entry for a key that no longer holds any values is harmless.
+  // `ForeignProperties.properties`. A definition describes only the key's
+  // numbers (`int_value` and `double_value`); other values under the same key
+  // are unaffected, and a key with no numbers has no entry. If a key's numbers
+  // are not all the same kind, leave `quantity` empty. An entry for a key that
+  // no longer holds any values is harmless.
   map<string, ForeignPropertyDefinition> definitions = 1;
 
-  // The writer's own version of the mapping that produced these definitions,
-  // so a writer can tell when a model needs a full republish. Readers ignore
-  // it.
+  // The owning writer's version of the mapping that produced these
+  // definitions, so it can tell when a model needs a full republish. Readers
+  // ignore it.
   uint32 mapping_version = 2;
 }
 
 // How to read the numbers stored under one foreign property key.
 message ForeignPropertyDefinition {
   // Full name of the kind of quantity the numbers are, such as
-  // `motif.data.quantity.v1.Length`. Values are in the kind's canonical SI
-  // unit. Empty for plain numbers.
+  // `motif.data.quantity.v1.Length`, resolved as
+  // `motif.extension.v1.FieldQuantity.type` is. Numbers are always in SI: the
+  // kind's canonical unit, or for a source unit with no kind yet, its SI unit.
+  // A writer that cannot convert a value to SI publishes it as text. Empty when
+  // the numbers have no kind; readers then assume no unit.
   //
   // The value must match the kind's full name exactly; there is no
   // normalization.
