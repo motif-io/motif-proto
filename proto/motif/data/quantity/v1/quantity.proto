@@ -240,7 +240,7 @@ message Power {
 }
 
 // An electrical load's apparent power. In volt-amperes. Distinct from
-// `Power`.
+// `Power`, even when a source labels the unit watts.
 message ApparentPower {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -263,7 +263,7 @@ message PowerPerArea {
 }
 
 // A material's change in length per unit length per kelvin of temperature
-// change. In per kelvin, the same as per degree Celsius.
+// change. In reciprocal kelvins (1/K), the same as per degree Celsius.
 message LinearExpansionCoefficient {
   option (motif.extension.v1.message).quantity = {
     dimension: {temperature: -1}
