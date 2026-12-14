@@ -262,6 +262,14 @@ message PowerPerArea {
   };
 }
 
+// An absolute temperature, such as a set point or a fluid temperature. In
+// kelvins.
+message Temperature {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {temperature: 1}
+  };
+}
+
 // A material's change in length per unit length per kelvin of temperature
 // change. In reciprocal kelvins (1/K), the same as per degree Celsius.
 message LinearExpansionCoefficient {
