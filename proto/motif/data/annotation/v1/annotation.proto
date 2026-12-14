@@ -962,6 +962,15 @@ message DimensionStyle {
   DimensionStyleUnitPolicy unit_policy = 12;
   // The locally authored arrowhead at the dimension line end of the leader.
   ArrowheadStyleAsset leader_arrowhead = 13;
+  // The spot elevation marker diameter, in meters on paper.
+  // Unset inherits the default.
+  optional float spot_elevation_marker_diameter = 14 [
+    (buf.validate.field).float = {
+      gt: 0
+      finite: true
+    },
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.PaperLength"}
+  ];
 }
 
 // Rich-text content + styling for a text annotation. Box geometry stays in
