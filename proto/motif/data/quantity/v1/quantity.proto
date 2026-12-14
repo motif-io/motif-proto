@@ -72,8 +72,8 @@ message Volume {
   };
 }
 
-// A structural section's section modulus, elastic or plastic. In cubic meters.
-// Distinct from `Volume`.
+// A structural section's section modulus, elastic, plastic or torsional. In
+// cubic meters. Distinct from `Volume`.
 message SectionModulus {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 3}
@@ -95,7 +95,7 @@ message WarpingConstant {
   };
 }
 
-// A speed, such as duct air velocity. In meters per second.
+// A velocity's magnitude, such as duct air velocity. In meters per second.
 message Velocity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -169,7 +169,7 @@ message Force {
 }
 
 // A force per unit length, such as a line load or a member's weight per unit
-// length. In newtons per meter.
+// length. In newtons per meter. A force, not a mass per length (kg/m).
 message LinearForce {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -262,8 +262,8 @@ message PowerPerArea {
   };
 }
 
-// A material's change in length per unit length per degree. In per kelvin,
-// the same as per degree Celsius.
+// A material's change in length per unit length per kelvin of temperature
+// change. In per kelvin, the same as per degree Celsius.
 message LinearExpansionCoefficient {
   option (motif.extension.v1.message).quantity = {
     dimension: {temperature: -1}
@@ -295,8 +295,9 @@ message ThermalConductivity {
   };
 }
 
-// A construction's thermal resistance per unit area (R-value). In square
-// meter kelvins per watt, the same as per degree Celsius.
+// A construction's area-specific thermal resistance (R-value). In square meter
+// kelvins per watt, the same as per degree Celsius. Not the thermal resistance
+// of a whole element in kelvins per watt.
 message ThermalResistance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -321,7 +322,7 @@ message SpecificHeatCapacity {
 
 // A construction's heat capacity per unit area. In joules per square meter
 // kelvin, the same as per degree Celsius.
-message AreaHeatCapacity {
+message HeatCapacityPerArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
@@ -331,8 +332,9 @@ message AreaHeatCapacity {
   };
 }
 
-// A layer's water vapor permeance, for its thickness. In kg/(Pa·s·m²). Not a
-// material's vapor permeability, which is per unit thickness.
+// A layer's water vapor permeance. In kilograms per pascal second square
+// meter. A permeance even when the source calls it permeability; a vapor
+// permeability per unit thickness has a different dimension.
 message VaporPermeance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
