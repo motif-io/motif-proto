@@ -41,23 +41,24 @@ message Ratio {
 }
 
 // A slope as an angle from horizontal, such as a pipe or roof slope. In
-// radians. Distinct from `Angle`.
+// radians: a rise over run of 2% is atan(0.02). Distinct from `Angle`.
 message Slope {
   option (motif.extension.v1.message).quantity = {
     dimension: {angle: 1}
   };
 }
 
-// The roughness of a duct or pipe's inner surface. In meters. Distinct from
-// `Length`.
-message Roughness {
+// The absolute roughness of a duct or pipe's inner surface, as used for
+// friction loss. In meters. Distinct from `Length`.
+message AbsoluteRoughness {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 1}
   };
 }
 
-// An area per unit length, such as reinforcement area per meter of wall. In
-// square meters per meter. Distinct from `Length`.
+// An area per unit length, such as reinforcement area per meter of wall or a
+// beam's surface area per meter. In square meters per meter. Distinct from
+// `Length`.
 message AreaPerLength {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 1}
@@ -71,16 +72,17 @@ message Volume {
   };
 }
 
-// A structural section's section modulus. In cubic meters. Distinct from
-// `Volume`.
+// A structural section's section modulus, elastic or plastic. In cubic meters.
+// Distinct from `Volume`.
 message SectionModulus {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 3}
   };
 }
 
-// A structural section's second moment of area. In meters to the fourth power.
-message MomentOfInertia {
+// A structural section's second moment of area, including torsion constants.
+// In meters to the fourth power. Not a mass moment of inertia.
+message SecondMomentOfArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 4}
   };
@@ -103,9 +105,10 @@ message Velocity {
   };
 }
 
-// An air flow per unit floor area. In cubic meters per second per square
-// meter. Distinct from `Velocity`.
-message AirFlowPerArea {
+// A volume flow rate per unit area, such as supply air per floor area or a
+// sprinkler design density. In cubic meters per second per square meter.
+// Distinct from `Velocity`.
+message VolumeFlowRatePerArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       length: 1
@@ -125,7 +128,7 @@ message VolumeFlowRate {
   };
 }
 
-// A mass, such as the weight of a fixture. In kilograms.
+// A mass, such as a fixture's mass. In kilograms.
 message Mass {
   option (motif.extension.v1.message).quantity = {
     dimension: {mass: 1}
@@ -145,7 +148,7 @@ message MassDensity {
 
 // A mass per unit area, such as a slab's mass per square meter. In kilograms
 // per square meter.
-message AreaDensity {
+message MassPerArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
@@ -154,7 +157,7 @@ message AreaDensity {
   };
 }
 
-// A force, such as a structural load. In newtons.
+// A force, such as a structural point load. In newtons.
 message Force {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -165,8 +168,8 @@ message Force {
   };
 }
 
-// A force per unit length, such as a member's weight per unit length. In
-// newtons per meter.
+// A force per unit length, such as a line load or a member's weight per unit
+// length. In newtons per meter.
 message LinearForce {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -176,8 +179,9 @@ message LinearForce {
   };
 }
 
-// A force per unit area, such as duct static pressure or a structural stress.
-// In pascals.
+// A force per unit area: a fluid pressure, or a structural stress, strength or
+// modulus of elasticity. In pascals. Gauge or absolute as the source gives it;
+// writers do not add or remove atmospheric pressure.
 message Pressure {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -223,7 +227,7 @@ message DynamicViscosity {
   };
 }
 
-// A rate of energy transfer, such as an electrical load or a heating
+// Active (real) power, such as an electrical load or a heating or cooling
 // capacity. In watts. Distinct from `ApparentPower`.
 message Power {
   option (motif.extension.v1.message).quantity = {
@@ -247,9 +251,9 @@ message ApparentPower {
   };
 }
 
-// A power per unit area, such as a cooling load per floor area or a lighting
-// power density. In watts per square meter.
-message HeatFluxDensity {
+// A power per unit floor area, such as a lighting power density or a cooling
+// load per area. In watts per square meter.
+message PowerPerArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
@@ -258,16 +262,16 @@ message HeatFluxDensity {
   };
 }
 
-// A material's thermal expansion per degree. In per kelvin, which equals per
-// degree Celsius.
-message ThermalExpansionCoefficient {
+// A material's change in length per unit length per degree. In per kelvin,
+// the same as per degree Celsius.
+message LinearExpansionCoefficient {
   option (motif.extension.v1.message).quantity = {
     dimension: {temperature: -1}
   };
 }
 
-// A construction's heat transfer coefficient (U-value). In watts per square
-// meter kelvin.
+// A construction's thermal transmittance (U-value). In watts per square meter
+// kelvin, the same as per degree Celsius.
 message ThermalTransmittance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -278,7 +282,8 @@ message ThermalTransmittance {
   };
 }
 
-// A material's thermal conductivity. In watts per meter kelvin.
+// A material's thermal conductivity. In watts per meter kelvin, the same as
+// per degree Celsius.
 message ThermalConductivity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -290,8 +295,8 @@ message ThermalConductivity {
   };
 }
 
-// A construction's thermal resistance (R-value). In square meter kelvins per
-// watt.
+// A construction's thermal resistance per unit area (R-value). In square
+// meter kelvins per watt, the same as per degree Celsius.
 message ThermalResistance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -302,8 +307,8 @@ message ThermalResistance {
   };
 }
 
-// A material's specific heat capacity. In joules per kilogram kelvin, which
-// equals per kilogram degree Celsius.
+// A material's specific heat capacity. In joules per kilogram kelvin, the
+// same as per degree Celsius.
 message SpecificHeatCapacity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -315,7 +320,7 @@ message SpecificHeatCapacity {
 }
 
 // A construction's heat capacity per unit area. In joules per square meter
-// kelvin.
+// kelvin, the same as per degree Celsius.
 message AreaHeatCapacity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -326,8 +331,8 @@ message AreaHeatCapacity {
   };
 }
 
-// A material's water vapor permeance. In kilograms per pascal second square
-// meter.
+// A layer's water vapor permeance, for its thickness. In kg/(Pa·s·m²). Not a
+// material's vapor permeability, which is per unit thickness.
 message VaporPermeance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -337,15 +342,17 @@ message VaporPermeance {
   };
 }
 
-// An electric current, such as a circuit's rated current. In amperes.
+// An electric current, such as a circuit's rated current. In amperes, RMS for
+// alternating current.
 message ElectricCurrent {
   option (motif.extension.v1.message).quantity = {
     dimension: {current: 1}
   };
 }
 
-// An electric potential difference, such as a circuit's voltage. In volts.
-message ElectricPotential {
+// A voltage (electric potential difference), such as a circuit's voltage. In
+// volts, RMS for alternating current.
+message Voltage {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
@@ -357,7 +364,7 @@ message ElectricPotential {
 }
 
 // A material's electrical resistivity. In ohm-meters.
-message ElectricalResistivity {
+message ElectricResistivity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
