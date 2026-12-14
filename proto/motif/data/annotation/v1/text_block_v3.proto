@@ -30,6 +30,25 @@ import "motif/extension/v1/options.proto";
 // a block back: once it is stored here every later write stays here, even
 // after its last span clears text_style.
 //
+// A TextSource on the same entity never supplies this component's text. As
+// with TextBlockV2, a block stored here is the annotation's whole text:
+// readers take the content from its spans and do not evaluate a TextSource
+// left beside it, whichever source that selects. Writers may remove the
+// TextSource in the change that writes this component and are not required
+// to; one that stays is inert.
+//
+// A TextBlock whose TextSource selects static_text, or that has no
+// TextSource, carries over as stated above. A TextBlock whose TextSource
+// selects smart does not: its displayed text is the smart composition, not
+// the block's spans, so converting those spans to literals would replace the
+// dynamic content with static text. A writer moves such an annotation to a
+// text block component only through an authoring operation that writes the
+// whole composition in that same change, each literal part as a literal span
+// and each property read as a property span, with the TextBlock's default
+// style, layout and paragraph lists. A writer that cannot express every part
+// as a span leaves the annotation as it is, and does not set text_style on
+// it.
+//
 // Older readers: a reader that predates this component ignores it, and sees a
 // block stored here as an entity with no text block. Every consumer of the
 // data must therefore read this component before any writer produces it,
@@ -114,9 +133,14 @@ message TextSpanV3 {
   // On a property span the style governs the span's whole resolved value,
   // never part of it.
   //
-  // An unset model is the model containing this text block, including its
-  // snapshot version when the block is loaded from one. The reference follows
-  // the latest library version, as StyleAssetReference does; a color style
-  // the referenced style pins stays pinned.
+  // The reference resolves as StyleAssetReference states, with this text
+  // block as the referencing context. An unset model, or a model set to the
+  // ID of the model containing this text block, is that model as the block
+  // was loaded: its current state, or the same snapshot when the block is
+  // loaded from one (a pinned version of a library, a version in history).
+  // Such a reference does not load a later version of that model on its own.
+  // A model set to another model's ID names a library: it is matched by ID,
+  // its recorded version is ignored, and the reference follows that library's
+  // updates. A color style the referenced style pins stays pinned.
   motif.data.style.v1.StyleAssetReference text_style = 6;
 }

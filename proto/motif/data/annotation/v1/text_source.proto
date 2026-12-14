@@ -18,6 +18,9 @@ import "motif/extension/v1/reference.proto";
 // text requires writing that text into the entity's text block component
 // (TextBlockV3 where the entity stores one, otherwise TextBlockV2) in the same
 // update.
+// An annotation that stores TextBlockV2 or TextBlockV3 takes its text from
+// that component; this component is not evaluated for it (see TextBlockV3 for
+// how an annotation with a smart source moves there).
 // Deprecated: use that text block component for new authored compositions.
 // Existing TextSource data remains readable; this marker does not migrate stored values.
 // Readers must retain support until those values have been migrated.
