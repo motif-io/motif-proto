@@ -251,7 +251,7 @@ message ForeignProperties {
 // model's `ForeignProperties` keeps it current, writing each definition in the
 // same changeset as the values it describes, or a later one.
 message ForeignPropertyDefinitions {
-  option (motif.extension.v1.message).component = 276;
+  option (motif.extension.v1.message).component = 277;
 
   // One definition per property key that holds numbers, keyed identically to
   // `ForeignProperties.properties`. Keys holding text or booleans have no
