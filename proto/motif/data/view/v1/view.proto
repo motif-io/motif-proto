@@ -662,10 +662,12 @@ message ViewFilterRules {
     // A value the reader does not know makes the rule unreadable.
     ViewFilterVisibility visibility = 3;
 
-    // The style that the selected elements are drawn with. The target entity
-    // carries `motif.data.style.v1.GraphicStyleAsset` or
-    // `motif.data.style.v1.GraphicStyleAssetWithChannelSources`. An unset
-    // `model` means the model that holds the view.
+    // One assignment. An unset model means the model holding the view.
+    // Rules following the same saved filter form a group at its first position.
+    // A group containing only graphic styles retains legacy stroke inheritance.
+    // When it includes line, text annotation or dimension styles, use only
+    // assignments compatible with each selected element. Skip a group with no
+    // applicable assignment. Keep every reference even with no current matches.
     motif.data.style.v1.PinnedStyleAssetReference style = 4;
   }
 }

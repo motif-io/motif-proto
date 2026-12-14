@@ -481,19 +481,27 @@ message GraphicStyleAssetWithChannelSources {
   GeometryStyleSource projection = 3;
 }
 
-// An ordered filter-to-style binding on a model. Not a component by itself.
+// One assignment in an ordered model or view style list. A filter can have
+// several assignments. Keep each assignment even when its filter matches no
+// elements or no current match accepts the referenced style.
 message GraphicStyleBinding {
   // The lowest reader version that understands every field in this binding.
   // Writers raise it when using a field or variant introduced by a later
   // version. A reader below it must not apply the binding or rewrite its list.
-  // Version 0 covers the filter and style. Version 1 adds disabled.
+  // Version 0 covers the filter and graphic style. Version 1 adds disabled.
+  // Version 2 applies the style only to compatible elements. The containing
+  // list must require at least the highest version of any of its bindings.
   uint32 min_reader_version = 1;
 
   // A SavedFilter entity in the model containing this binding list. The
   // reference follows edits to that filter and does not name a live selection.
   motif.extension.v1.EntityReference filter = 2 [(buf.validate.field).required = true];
 
-  // An entity carrying GraphicStyleAsset or GraphicStyleAssetWithChannelSources.
+  // Versions 0 and 1 reference GraphicStyleAsset or GraphicStyleAssetWithChannelSources.
+  // Version 2 also accepts line, text annotation and dimension style assets.
+  // Determine compatibility from the referenced asset and the selected element.
+  // Skip incompatible assignments before choosing a winning filter. An
+  // unavailable asset is not evidence of incompatibility.
   // An external style is pinned to its model version. An unset model means the
   // model containing this binding list.
   PinnedStyleAssetReference style = 3 [(buf.validate.field).required = true];
@@ -506,17 +514,23 @@ message GraphicStyleBinding {
 }
 
 // The model's ordered graphic-style bindings, stored on its model entity.
-// The first matching filter selects one style; later bindings do not fill gaps
-// in that style. Each unset property falls through to the next resolution layer.
+// The first matching filter with an applicable assignment selects one style.
+// Later bindings do not fill gaps in that style. Each unset property falls
+// through to the next resolution layer.
 // Replacing the list is one edit. This component does not store view overrides
 // or change visibility rules.
 message GraphicStyleBindings {
   option (motif.extension.v1.message).component = 238;
+  option (buf.validate.message).cel = {
+    id: "graphic_style_bindings.reader_version"
+    message: "the list must support the minimum reader version of every binding"
+    expression: "this.bindings.all(b, b.min_reader_version <= this.min_reader_version)"
+  };
 
   // The lowest reader version that understands every field in this component.
   // Writers raise it when using a field introduced by a later version. Readers
-  // below it must not apply or rewrite the list. Version 1 is required if any
-  // binding is disabled. Version 0 covers lists with only enabled bindings.
+  // below it must not apply or rewrite the list. Use the highest minimum
+  // reader version of the bindings, or zero for an empty list.
   uint32 min_reader_version = 1;
 
   // Lowest index has highest priority. An unreadable binding makes the list
@@ -534,10 +548,15 @@ message GraphicStyleBindings {
 // layer in the GraphicStyleAsset cascade.
 message ViewGraphicStyleAsset {
   option (motif.extension.v1.message).component = 273;
+  option (buf.validate.message).cel = {
+    id: "view_graphic_style_asset.reader_version"
+    message: "the list must support the minimum reader version of every binding"
+    expression: "this.bindings.all(b, b.min_reader_version <= this.min_reader_version)"
+  };
 
   // The lowest reader version that understands this list and its bindings.
-  // Readers below it must not apply or rewrite the list. Version 1 is required
-  // if any binding is disabled. Version 0 covers lists with only enabled bindings.
+  // Readers below it must not apply or rewrite the list. Use
+  // the highest minimum reader version of the bindings, or zero for an empty list.
   uint32 min_reader_version = 1;
 
   // Resolve each SavedFilter in the same model snapshot as this asset, including
