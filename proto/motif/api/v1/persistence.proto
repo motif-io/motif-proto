@@ -55,6 +55,12 @@ service Persistence {
   // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
   rpc ApplyChangeset(Changeset) returns (ChangesetResponse);
 
+  // Applies a changeset only when the model head equals the explicitly
+  // expected version. The check and complete write share one transaction.
+  // ModelHeadMismatch commits no version or component changes. This operation
+  // requires an existing live model and does not retry or rebase the request.
+  rpc ApplyGuardedChangeset(ApplyGuardedChangesetRequest) returns (ApplyGuardedChangesetResponse);
+
   // Applies auxiliary components at an existing model version.
   //
   // This is to be used to apply data which is auxiliary to the primary changeset
@@ -338,6 +344,41 @@ message Changeset {
   // System changes applied after client changes in the assigned version. This
   // stage uses the same duplicate-key rules as changes but is validated separately.
   repeated Entity derived_changes = 8;
+}
+
+// Requests an atomic changeset with an exact model-head precondition.
+message ApplyGuardedChangesetRequest {
+  // The complete client and derived changes, subject to the ordinary
+  // ApplyChangeset validation and authorization rules.
+  Changeset changeset = 1 [(buf.validate.field).required = true];
+
+  // The model version used to prepare the changeset. Presence is required;
+  // zero denotes an existing model with no changesets. Must be nonnegative and
+  // equal changeset.max_known_version. Mismatch with the stored head is checked
+  // inside the same transaction that writes the changeset.
+  optional int32 expected_model_version = 2 [(buf.validate.field).required = true];
+}
+
+// The ordinary write response or an exact model-head refusal.
+message ApplyGuardedChangesetResponse {
+  // Exactly one result is returned for a completed request.
+  oneof result {
+    // The ordinary committed-version or application-rejection response.
+    ChangesetResponse response = 1;
+
+    // The model head differed at the transaction's serialization point.
+    // No version or component changes from this request were committed.
+    ModelHeadMismatch model_head_mismatch = 2;
+  }
+}
+
+// Versions observed while holding the model write transaction lock.
+message ModelHeadMismatch {
+  // The exact version supplied by the caller.
+  int32 expected_model_version = 1;
+
+  // The stored head when the transaction checked the precondition.
+  int32 actual_model_version = 2;
 }
 
 // Requests changeset history for a model. Default: newest first.
