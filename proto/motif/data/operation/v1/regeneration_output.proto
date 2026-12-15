@@ -57,7 +57,7 @@ import "motif/extension/v1/reference.proto";
 // request. Previously published roots and their geometry keep their committed
 // values. The current service leaves the failure field unset.
 message RegenerationOutput {
-  option (motif.extension.v1.message).component = 277;
+  option (motif.extension.v1.message).component = 278;
 
   // The entity's role in the generated trees.
   oneof role {
