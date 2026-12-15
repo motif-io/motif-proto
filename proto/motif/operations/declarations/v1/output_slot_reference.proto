@@ -20,8 +20,11 @@ message OutputSlotReference {
   motif.extension.v1.EntityReference invocation = 1 [(buf.validate.field).required = true];
 
   // Key in the invoked OperationDefinition.outputs.slots map.
-  string output_name = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 50
-  }];
+  optional string output_name = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 50
+    }
+  ];
 }

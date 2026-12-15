@@ -74,6 +74,7 @@ requests.
 `motif.data.operation.v1.OperationDefinition`:
 
 ```textproto
+description: "Doubles the input number."
 inputs {
   slots {
     key: "value"
