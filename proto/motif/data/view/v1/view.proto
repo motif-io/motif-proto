@@ -307,24 +307,25 @@ message SectionLineBreak {
   double tail_stub_paper_length = 2 [(buf.validate.field).double.gt = 0];
 }
 
-// Appearance overrides for level datums drawn in this elevation or section view.
+// Head visibility and end trims for levels and grid lines in a drawing view.
 // Missing entries and fields inherit the model's placement and displayed extent.
 message LevelTagOverrides {
   option (motif.extension.v1.message).component = 195;
 
   option (buf.validate.message).cel = {
     id: "level_tag_overrides.unique_levels"
-    message: "each level may have at most one override in a view"
+    message: "each level or grid line may have at most one override in a view"
     expression: "this.entries.map(entry, entry.level.entity_id).unique()"
   };
 
-  // At most one entry per level. Empty entries are omitted.
+  // At most one entry per level or grid line. Empty entries are omitted.
   repeated LevelTagOverride entries = 1;
 }
 
 // Appearance of one level's datum in the owning view. Does not change the level.
+// Grid lines use the same fields for per-view head visibility and end trims.
 message LevelTagOverride {
-  // The level being annotated, in the same model as the host view.
+  // The level or grid line being annotated, in the same model as the view.
   motif.extension.v1.EntityReference level = 1 [(buf.validate.field).required = true];
 
   // Which heads and labels are visible. The datum remains when neither is shown.
@@ -335,8 +336,9 @@ message LevelTagOverride {
   }];
 
   // Distances inward from the inherited displayed endpoints, in model meters.
-  // Left and right are defined by the host view's horizontal axis. Crop changes
-  // recompute the inherited endpoints; these distances remain unchanged.
+  // Left and right follow the view's horizontal axis. For a vertical line,
+  // left means the bottom end and right means the top end. A crop change
+  // recomputes the inherited endpoints and preserves these distances.
   // If the trims exceed the available span, display them proportionally reduced
   // to retain a drawable line, without changing these authored distances.
   optional double left_trim = 3 [(buf.validate.field).double = {
@@ -350,7 +352,7 @@ message LevelTagOverride {
     finite: true
   }];
 
-  // Visible ends of a level datum, as seen in the host view.
+  // Ends that show a head and label, using the same order as the trims.
   enum Ends {
     // Invalid.
     ENDS_UNSPECIFIED = 0;
