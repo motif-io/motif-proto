@@ -14,7 +14,10 @@ import "motif/operations/declarations/v1/slot_value.proto";
 // supply values.
 message InputSlotDeclaration {
   // Short human-readable purpose of the input, at most 160 characters.
-  string description = 1 [(buf.validate.field).string.max_len = 160];
+  optional string description = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 160
+  }];
 
   // Required element type and permitted number of members.
   SlotType slot_type = 2 [(buf.validate.field).required = true];
