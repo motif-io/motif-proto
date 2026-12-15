@@ -25,12 +25,9 @@ message OperationDefinition {
   // Output slot declarations, including types and cardinalities.
   motif.operations.declarations.v1.OutputDeclarations outputs = 2;
 
-  // Short human-readable description of what the operation does, required, at most 250 characters.
-  optional string description = 3 [
-    (buf.validate.field).required = true,
-    (buf.validate.field).string = {
-      min_len: 1
-      max_len: 250
-    }
-  ];
+  // Short human-readable description of what the operation does, at most 250 characters.
+  optional string description = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 250
+  }];
 }
