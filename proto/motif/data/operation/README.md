@@ -8,6 +8,23 @@ invocations can share a definition while supplying different values.
 These schemas are unstable APIs. Motif makes no guarantees that the messages
 will continue to be supported.
 
+## Publishing and reading generated entities
+
+An operation can return an [`ElementPackage`](../../operations/components/v1/element_package.proto)
+to another graph or to a publishing `Persist` invocation. The package reference
+includes complete examples of connecting generated entities and sharing an
+imported prototype between placements. Each placement uses `Instance` to
+reference a shared prototype head. Regeneration marks that head with
+[`Asset` and `Hidden`](../core/v1/core.proto), so its geometry appears through
+placements and the head stays out of the content library. To offer a chair in
+the library, put `Asset` on the public chair root and omit `Hidden`.
+
+Generated entities carry [`RegenerationOutput`](v1/regeneration_output.proto).
+Read it to find the publishing invocation and its generated tree. External
+writes to the marker are rejected. To change the result, edit the authored
+graph or its inputs. If regeneration fails, the changeset request returns an
+error and the model stays at its last committed version.
+
 ## Declarations and bindings
 
 A **slot** is a named input or output carrying values of a declared type and
