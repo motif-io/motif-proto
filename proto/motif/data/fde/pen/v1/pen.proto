@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+// Pen paths: the editable paths the Precision Sketch tool draws, and the joints
+// that connect their points. A path is a chain of points joined by straight,
+// arc or smooth segments, open or closed. What a path is made into (a wall, a
+// beam, a slab) lives on other entities, which the path references. Coordinates
+// and lengths are in meters, in model coordinates. Precision Sketch is a tool
+// that allows you to draw 3D paths in a model. This tool is used to create
+// ducts, pipes, and beams.
+package motif.data.fde.pen.v1;
+
+import "buf/validate/validate.proto";
+import "motif/extension/v1/options.proto";
+import "motif/extension/v1/reference.proto";
+
+// How a path point joins the segments either side of it.
+enum PathPointKind {
+  // Unspecified point kind.
+  PATH_POINT_KIND_UNSPECIFIED = 0;
+  // A corner: the segments either side may meet at any angle, and the point
+  // has no handles.
+  PATH_POINT_KIND_CORNER = 1;
+  // A smooth point: its two handles stay in line, so the smooth segments
+  // either side meet tangentially.
+  PATH_POINT_KIND_SMOOTH = 2;
+}
+
+// The shape of a segment between two consecutive path points.
+enum PathSegmentKind {
+  // Unspecified segment kind.
+  PATH_SEGMENT_KIND_UNSPECIFIED = 0;
+  // A straight line between the two points.
+  PATH_SEGMENT_KIND_STRAIGHT = 1;
+  // A circular arc between the two points, through `PathSegment.through`.
+  PATH_SEGMENT_KIND_ARC = 2;
+  // A cubic Bezier between the two points, shaped by the first point's
+  // `out_handle` and the second point's `in_handle`.
+  PATH_SEGMENT_KIND_SMOOTH = 3;
+}
+
+// One editable Pen path, on a dedicated entity.
+message PenPath {
+  option (motif.extension.v1.message).component = 279;
+
+  // The path's identifier, unique within the model and stable across edits.
+  // The Pen's own fields in `extras_json` name other paths by it.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The path's points, in drawing order.
+  repeated PathPoint points = 2;
+
+  // The segments between consecutive points: one fewer than the points when
+  // the path is open, as many as the points when it is closed, the last one
+  // joining the last point back to the first.
+  repeated PathSegment segments = 3;
+
+  // Whether the path is closed.
+  bool closed = 4;
+
+  // The level the path belongs to: moving the level moves the path. Unset
+  // when the path belongs to no level.
+  motif.extension.v1.EntityReference level = 5;
+
+  // What the path was made into, such as `wall`, `beam`, `column`, `brace`,
+  // `floor`, `roof`, `duct`, `pipe`, `grid` or `reference-plane`. Empty when
+  // the path is a model line.
+  string made_into = 6;
+
+  // The sketch curve entities that draw the path in the model.
+  repeated motif.extension.v1.EntityReference curves = 7;
+
+  // The entities the path made, such as its walls or members, in the order
+  // the Pen keeps them. Each structural member (a beam, column or brace) is
+  // followed by its start joint entity, then its end joint entity.
+  repeated motif.extension.v1.EntityReference made = 8;
+
+  // The Pen's remaining fields as a JSON object, such as the drawing tool, a
+  // shape's constraint, offsets, the swept profile and hosted points. Readers
+  // keep keys they do not know and write them back. Paths are named here by
+  // `id`, not by entity reference, so copying entities does not rewrite them.
+  string extras_json = 9;
+}
+
+// A point in model coordinates, in meters.
+message Position {
+  // The X coordinate, in meters.
+  double x = 1 [(buf.validate.field).double.finite = true];
+
+  // The Y coordinate, in meters.
+  double y = 2 [(buf.validate.field).double.finite = true];
+
+  // The Z coordinate, in meters.
+  double z = 3 [(buf.validate.field).double.finite = true];
+}
+
+// One point of a Pen path.
+message PathPoint {
+  // The point's identifier, unique within its path and stable across edits,
+  // so joints and selections survive them.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+
+  // Where the point is, in model coordinates.
+  Position position = 2 [(buf.validate.field).required = true];
+
+  // How the point joins the segments either side of it.
+  PathPointKind kind = 3;
+
+  // The handle toward the previous point, in model coordinates. Read only by
+  // a smooth segment ending at this point.
+  Position in_handle = 4;
+
+  // The handle toward the next point, in model coordinates. Read only by a
+  // smooth segment starting at this point.
+  Position out_handle = 5;
+
+  // The level the point's height counts from. Unset when it counts from the
+  // path's level.
+  motif.extension.v1.EntityReference level = 6;
+
+  // The point's height above the level it counts from (its own level, else
+  // the path's): `position.z` minus that level's elevation, in meters.
+  // Negative when the point is below the level.
+  double level_offset = 7 [(buf.validate.field).double.finite = true];
+}
+
+// The segment from one path point to the next.
+message PathSegment {
+  // The segment's shape.
+  PathSegmentKind kind = 1;
+
+  // For an arc, a point on the arc between its two ends, in model
+  // coordinates: the three points fix the arc and its plane. Unset for other
+  // kinds.
+  Position through = 2;
+}
+
+// All of a model's Pen joints, on one dedicated entity, so a joint edit is
+// one write.
+message PenJoints {
+  option (motif.extension.v1.message).component = 280;
+
+  // The joints, in no particular order.
+  repeated Joint joints = 1;
+}
+
+// Path points that are joined: they move together.
+message Joint {
+  // The joint's identifier, unique within the model.
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The joined points.
+  repeated JointMember members = 2;
+}
+
+// One path point in a joint.
+message JointMember {
+  // The entity holding the point's `PenPath`.
+  motif.extension.v1.EntityReference path = 1 [(buf.validate.field).required = true];
+
+  // The point's `PathPoint.id` within that path.
+  string point_id = 2 [(buf.validate.field).string.min_len = 1];
+}
