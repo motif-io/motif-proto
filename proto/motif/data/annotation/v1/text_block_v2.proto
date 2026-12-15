@@ -18,6 +18,9 @@ import "motif/extension/v1/reference.proto";
 // lists, and remove TextBlock in the same change. New writes must not retain both
 // components on one entity. If both are encountered, TextBlockV2 is authoritative;
 // readers must not concatenate their contents or rewrite data merely on load.
+//
+// TextBlockV3, when present on the entity, is authoritative over both this
+// component and TextBlock; see its reader and writer rules.
 message TextBlockV2 {
   option (motif.extension.v1.message).component = 227;
 

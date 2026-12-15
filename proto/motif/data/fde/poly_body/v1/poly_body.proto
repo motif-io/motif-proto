@@ -9,6 +9,7 @@ package motif.data.fde.poly_body.v1;
 
 import "buf/validate/validate.proto";
 import "motif/data/geometry/v1/geometry.proto";
+import "motif/data/style/v1/style.proto";
 import "motif/extension/v1/options.proto";
 import "motif/extension/v1/reference.proto";
 
@@ -66,6 +67,11 @@ message PolyBodyEdge {
     // A straight segment between `vertex_a` and `vertex_b`.
     motif.data.geometry.v1.Line3 line = 4;
   }
+  // The edge is not drawn as a line. It still bounds its faces, can still be
+  // selected and edited, and the faces on either side stay separate faces.
+  // Imported soft and hidden edges (SketchUp) and the edges of a faceted
+  // curved surface set it.
+  bool hidden = 5;
 }
 
 // One directed use of an edge in a face loop.
@@ -96,4 +102,8 @@ message PolyBodyFace {
   repeated PolyBodyLoop holes = 3;
   // The face has been deleted. Its index remains reserved.
   bool removed = 4;
+  // The face's display color. Unset, the face takes the body's color: the
+  // entity's `motif.data.style.v1.Color` component, else the resolved graphic
+  // style. Imported face materials (SketchUp) set it.
+  motif.data.style.v1.Color color = 5;
 }
