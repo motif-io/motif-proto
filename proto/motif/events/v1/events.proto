@@ -28,8 +28,12 @@ message NotificationEnvelope {
   oneof payload {
     option (buf.validate.oneof).required = true;
 
+    // Set when the event is a membership, role, or invitation change.
     AccessControlNotification access_control = 10;
+    // Set when the event is a change to project or model content, or to one
+    // user's project or model list.
     ContentNotification content = 11;
+    // Set when the event is the outcome of an asynchronous job.
     JobNotification job = 12;
   }
 }
@@ -46,9 +50,13 @@ message AccessControlNotification {
   oneof scope {
     option (buf.validate.oneof).required = true;
 
+    // Set when the change is in an organization.
     OrganizationAccessControl organization = 1;
+    // Set when the change is in a project.
     ProjectAccessControl project = 2;
+    // Set when the change is in a model.
     ModelAccessControl model = 3;
+    // Set when the change is to a user's platform-wide role.
     GlobalAccessControl global = 4;
   }
 }
@@ -71,67 +79,93 @@ message OrganizationAccessControl {
   // The organization this event is about, a 16-byte UUID. Required.
   bytes organization_id = 1 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this organization. An unset `action` signals an unspecified
+  // change.
   oneof action {
+    // Set when a user became a member of the organization.
     OrganizationMemberAdded member_added = 10;
+    // Set when a user stopped being a member of the organization.
     OrganizationMemberRemoved member_removed = 11;
+    // Set when an existing member's organization role changed.
     OrganizationRoleChanged role_changed = 12;
 
+    // Set when an invitation to join the organization was created.
     OrganizationInvitationSent invitation_sent = 20;
+    // Set when an invitee accepted an organization invitation.
     OrganizationInvitationAccepted invitation_accepted = 21;
+    // Set when an organization invitation was withdrawn before being accepted.
     OrganizationInvitationRevoked invitation_revoked = 22;
+    // Set when an organization invitation lapsed without being accepted.
     OrganizationInvitationExpired invitation_expired = 23;
+    // Set when an invitee declined an organization invitation.
     OrganizationInvitationDeclined invitation_declined = 24;
   }
 }
 
 // A user became a member of the organization, holding `role`.
 message OrganizationMemberAdded {
+  // The user who became a member of the organization, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The organization role the user now holds. Required.
   OrganizationRole role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A user is no longer a member of the organization.
 message OrganizationMemberRemoved {
+  // The user who is no longer a member of the organization, a 16-byte UUID.
+  // Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An existing member's organization role changed.
 message OrganizationRoleChanged {
+  // The member whose role changed, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The organization role the member now holds. Required.
   OrganizationRole new_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The organization role the member held before the change, when known.
   optional OrganizationRole previous_role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitation to join the organization was created. Carries no invitee
 // contact details; `invitation_id` identifies the invitation record.
 message OrganizationInvitationSent {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The organization role the invitation offers. Required.
   OrganizationRole proposed_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 3 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee accepted an organization invitation. A separate envelope carries
 // the corresponding `OrganizationMemberAdded`.
 message OrganizationInvitationAccepted {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who accepted the invitation, a 16-byte UUID. Required.
   bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
   // The active role; usually equal to the invitation's proposed role.
   OrganizationRole role = 3 [(buf.validate.field).enum = {
@@ -141,30 +175,38 @@ message OrganizationInvitationAccepted {
 
 // An organization invitation was withdrawn before being accepted.
 message OrganizationInvitationRevoked {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // An organization invitation lapsed without being accepted.
 message OrganizationInvitationExpired {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee declined an organization invitation.
 message OrganizationInvitationDeclined {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who declined the invitation, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
@@ -179,68 +221,95 @@ message ProjectAccessControl {
   // The project this event is about, a 16-byte UUID. Required.
   bytes project_id = 1 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this project. An unset `action` signals an unspecified
+  // change.
   oneof action {
+    // Set when a user became a member of the project.
     ProjectMemberAdded member_added = 10;
+    // Set when a user stopped being a member of the project.
     ProjectMemberRemoved member_removed = 11;
+    // Set when an existing member's project role changed.
     ProjectRoleChanged role_changed = 12;
 
+    // Set when an invitation to join the project was created.
     ProjectInvitationSent invitation_sent = 20;
+    // Set when an invitee accepted a project invitation.
     ProjectInvitationAccepted invitation_accepted = 21;
+    // Set when a project invitation was withdrawn before being accepted.
     ProjectInvitationRevoked invitation_revoked = 22;
+    // Set when a project invitation lapsed without being accepted.
     ProjectInvitationExpired invitation_expired = 23;
+    // Set when an invitee declined a project invitation.
     ProjectInvitationDeclined invitation_declined = 24;
   }
 }
 
 // A user was granted a role on the project.
 message ProjectMemberAdded {
+  // The user who became a member of the project, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The project role the user now holds. Required.
   ProjectRole role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A user's last role on the project was revoked; they are no longer a member.
 message ProjectMemberRemoved {
+  // The user who is no longer a member of the project, a 16-byte UUID.
+  // Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An existing project member's role changed.
 message ProjectRoleChanged {
+  // The member whose role changed, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The project role the member now holds. Required.
   ProjectRole new_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The project role the member held before the change, when known.
   optional ProjectRole previous_role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitation to join the project was created. Carries no invitee contact
 // details; `invitation_id` identifies the invitation record.
 message ProjectInvitationSent {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The project role the invitation offers. Required.
   ProjectRole proposed_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 3 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee accepted a project invitation. A separate envelope carries the
 // corresponding `ProjectMemberAdded`.
 message ProjectInvitationAccepted {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who accepted the invitation, a 16-byte UUID. Required.
   bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The active role; usually equal to the invitation's proposed role.
   ProjectRole role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
@@ -248,30 +317,38 @@ message ProjectInvitationAccepted {
 
 // A project invitation was withdrawn before being accepted.
 message ProjectInvitationRevoked {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A project invitation lapsed without being accepted.
 message ProjectInvitationExpired {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee declined a project invitation.
 message ProjectInvitationDeclined {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who declined the invitation, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
@@ -288,68 +365,93 @@ message ModelAccessControl {
   // Denormalized for routing. The primary scope is `model_id`.
   optional bytes project_id_context = 2 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this model. An unset `action` signals an unspecified change.
   oneof action {
+    // Set when a user became a member of the model.
     ModelMemberAdded member_added = 10;
+    // Set when a user stopped being a member of the model.
     ModelMemberRemoved member_removed = 11;
+    // Set when an existing member's model role changed.
     ModelRoleChanged role_changed = 12;
 
+    // Set when an invitation to join the model was created.
     ModelInvitationSent invitation_sent = 20;
+    // Set when an invitee accepted a model invitation.
     ModelInvitationAccepted invitation_accepted = 21;
+    // Set when a model invitation was withdrawn before being accepted.
     ModelInvitationRevoked invitation_revoked = 22;
+    // Set when a model invitation lapsed without being accepted.
     ModelInvitationExpired invitation_expired = 23;
+    // Set when an invitee declined a model invitation.
     ModelInvitationDeclined invitation_declined = 24;
   }
 }
 
 // A user was granted a role on the model.
 message ModelMemberAdded {
+  // The user who became a member of the model, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The model role the user now holds. Required.
   ModelRole role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A user's last role on the model was revoked; they are no longer a member.
 message ModelMemberRemoved {
+  // The user who is no longer a member of the model, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An existing model member's role changed.
 message ModelRoleChanged {
+  // The member whose role changed, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The model role the member now holds. Required.
   ModelRole new_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The model role the member held before the change, when known.
   optional ModelRole previous_role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitation to join the model was created. Carries no invitee contact
 // details; `invitation_id` identifies the invitation record.
 message ModelInvitationSent {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The model role the invitation offers. Required.
   ModelRole proposed_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 3 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee accepted a model invitation. A separate envelope carries the
 // corresponding `ModelMemberAdded`.
 message ModelInvitationAccepted {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who accepted the invitation, a 16-byte UUID. Required.
   bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The active role; usually equal to the invitation's proposed role.
   ModelRole role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
@@ -357,30 +459,38 @@ message ModelInvitationAccepted {
 
 // A model invitation was withdrawn before being accepted.
 message ModelInvitationRevoked {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A model invitation lapsed without being accepted.
 message ModelInvitationExpired {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The invited user, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // An invitee declined a model invitation.
 message ModelInvitationDeclined {
+  // Identifies the invitation record. Required.
   string invitation_id = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
   }];
+  // The user who declined the invitation, a 16-byte UUID, when known.
   optional bytes subject_user_id = 2 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
@@ -391,37 +501,50 @@ message ModelInvitationDeclined {
 // A change to a user's platform-wide role. Carries no organization, project, or
 // model identifier, because the role is not scoped to any of them.
 message GlobalAccessControl {
+  // The change to a user's platform-wide role.
   oneof action {
+    // Set when a user was granted a platform-wide role.
     GlobalMemberAdded member_added = 10;
+    // Set when a user's platform-wide role was revoked.
     GlobalMemberRemoved member_removed = 11;
+    // Set when a user's platform-wide role changed.
     GlobalRoleChanged role_changed = 12;
   }
 }
 
 // A user was granted a platform-wide role.
 message GlobalMemberAdded {
+  // The user granted the role, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The platform-wide role granted. Required.
   GlobalRole role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 3 [(buf.validate.field).bytes.len = 16];
 }
 
 // A user's platform-wide role was revoked.
 message GlobalMemberRemoved {
+  // The user whose platform-wide role was revoked, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 2 [(buf.validate.field).bytes.len = 16];
 }
 
 // A user's platform-wide role changed.
 message GlobalRoleChanged {
+  // The user whose platform-wide role changed, a 16-byte UUID. Required.
   bytes subject_user_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The platform-wide role the user now holds. Required.
   GlobalRole new_role = 2 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The platform-wide role the user held before the change, when known.
   optional GlobalRole previous_role = 3 [(buf.validate.field).enum = {
     not_in: [0]
   }];
+  // The user who triggered the event, a 16-byte UUID, when known.
   optional bytes actor_user_id = 4 [(buf.validate.field).bytes.len = 16];
 }
 
@@ -438,9 +561,13 @@ message ContentNotification {
   oneof scope {
     option (buf.validate.oneof).required = true;
 
+    // Set when the change is to a project itself.
     ProjectContent project = 2;
+    // Set when the change is to the set of projects visible to one user.
     UserProjects user_projects = 3;
+    // Set when the change is to the set of models visible to one user.
     UserModels user_models = 4;
+    // Set when the change is to one model.
     ModelContent model = 5;
   }
 }
@@ -451,7 +578,10 @@ message ProjectContent {
   // The project this event is about, a 16-byte UUID. Required.
   bytes project_id = 1 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this project. An unset `action` signals an unspecified
+  // change.
   oneof action {
+    // Set when the project's name changed.
     ProjectRenamed renamed = 10;
   }
 }
@@ -462,7 +592,10 @@ message ModelContent {
   // The model this event is about, a 16-byte UUID. Required.
   bytes model_id = 1 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this model. An unset `action` signals an unspecified change.
   oneof action {
+    // Set when semantic history enrichment finished for a committed model
+    // version.
     HistoryEnrichmentFinished history_enrichment_finished = 10;
     // A milestone in the model was created, changed or removed.
     MilestoneChanged milestone_changed = 11;
@@ -484,11 +617,14 @@ message UserProjects {
   // The organization whose project list changed, a 16-byte UUID. Required.
   bytes organization_id = 2 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this user's project list. An unset `action` signals an
+  // unspecified change.
   oneof action {
     // The project newly appeared in this user's project list, either because
     // the project was just created/copied or because the user was granted
     // access (first project role).
     ProjectAdded project_added = 10;
+    // Set when a project in this user's project list was renamed.
     ProjectRenamed project_renamed = 11;
     // The project disappeared from this user's project list, either because the
     // project was deleted or because the user's last project role was revoked.
@@ -520,9 +656,14 @@ message UserModels {
   // The project whose model list changed, a 16-byte UUID. Required.
   bytes project_id = 2 [(buf.validate.field).bytes.len = 16];
 
+  // The change to this user's model list. An unset `action` signals an
+  // unspecified change.
   oneof action {
+    // Set when a model newly appeared in this user's model list.
     ModelAdded model_added = 10;
+    // Set when a model disappeared from this user's model list.
     ModelRemoved model_removed = 11;
+    // Set when components on a model's sentinel entity changed.
     ModelComponentsChanged model_components_changed = 12;
   }
 }
@@ -611,6 +752,7 @@ message HistoryEnrichmentFinished {
       VERB_DELETE = 3;
     }
 
+    // The affected entity, a 16-byte UUID. Required.
     bytes entity_id = 1 [(buf.validate.field).bytes.len = 16];
     // The affected entity's lifecycle change.
     Verb verb = 2 [(buf.validate.field).enum = {
@@ -636,7 +778,9 @@ message HistoryEnrichmentFinished {
     oneof assignment {
       option (buf.validate.oneof).required = true;
 
+      // Set when the assignment is a Revit category.
       RevitClassification revit = 1;
+      // Set when the assignment is an IFC class.
       IfcClassification ifc = 2;
     }
   }
@@ -644,11 +788,13 @@ message HistoryEnrichmentFinished {
   // An actual Revit assignment. Unknown nonzero enum values retain their
   // numeric identity and are valid assignments.
   message RevitClassification {
+    // The assigned Revit category. Required.
     motif.data.external.v1.RevitCategory category = 1 [(buf.validate.field).enum.not_in = 0];
   }
 
   // An actual IFC assignment, preserving the exact source string.
   message IfcClassification {
+    // The assigned IFC class name, exactly as in the source. Required.
     string ifc_class = 1 [(buf.validate.field).string.min_len = 1];
   }
 
@@ -664,13 +810,17 @@ message HistoryEnrichmentFinished {
 
   // Must equal the enclosing ModelContent.model_id.
   bytes model_id = 1 [(buf.validate.field).bytes.len = 16];
+  // The committed model version this event describes, a positive integer.
+  // Required.
   int32 version = 2 [(buf.validate.field).int32.gt = 0];
 
   // The semantic operation represented by this result, with its metadata.
   oneof operation {
     option (buf.validate.oneof).required = true;
 
+    // Set when the result is an ordinary write operation.
     Standard standard = 3;
+    // Set when the result restores an earlier model version.
     ClientRevert client_revert = 4;
   }
 
@@ -786,7 +936,9 @@ message JobNotification {
   // Differentiates between job variants whose completion events are supported
   // by this notification.
   oneof kind {
+    // Set when the job is an IFC import.
     IfcImportJob ifc_import = 10;
+    // Set when the job is a PDF import.
     PdfImportJob pdf_import = 11;
   }
 }
@@ -809,6 +961,7 @@ message PdfImportJob {
 
 // The state of a job. `JOB_STATUS_UNSPECIFIED` is never published on the wire.
 enum JobStatus {
+  // Invalid.
   JOB_STATUS_UNSPECIFIED = 0;
   // The job finished and its result is in place.
   JOB_STATUS_SUCCEEDED = 1;
@@ -826,20 +979,30 @@ enum JobStatus {
 // Roles a user can hold on a project. `PROJECT_ROLE_UNSPECIFIED` is never
 // published on the wire.
 enum ProjectRole {
+  // Invalid.
   PROJECT_ROLE_UNSPECIFIED = 0;
+  // Owns the project.
   PROJECT_ROLE_OWNER = 1;
+  // Can edit the project.
   PROJECT_ROLE_EDITOR = 2;
+  // Can review the project.
   PROJECT_ROLE_REVIEWER = 3;
+  // Can view the project.
   PROJECT_ROLE_VIEWER = 4;
+  // Access to the project that derives from the user's organization membership.
   PROJECT_ROLE_ORGANIZATION = 5;
 }
 
 // Roles a user can hold in an organization. `ORGANIZATION_ROLE_UNSPECIFIED` is
 // never published on the wire.
 enum OrganizationRole {
+  // Invalid.
   ORGANIZATION_ROLE_UNSPECIFIED = 0;
+  // Administers the organization.
   ORGANIZATION_ROLE_ADMIN = 1;
+  // A member of the organization.
   ORGANIZATION_ROLE_MEMBER = 2;
+  // A guest in the organization rather than a full member.
   ORGANIZATION_ROLE_GUEST = 3;
 }
 
@@ -850,18 +1013,27 @@ enum OrganizationRole {
 // REVIEWER/ORGANIZATION) so changes to project semantics cannot accidentally
 // widen what is valid on a model.
 enum ModelRole {
+  // Invalid.
   MODEL_ROLE_UNSPECIFIED = 0;
+  // Owns the model.
   MODEL_ROLE_OWNER = 1;
+  // Can edit the model.
   MODEL_ROLE_EDITOR = 2;
+  // Can view the model.
   MODEL_ROLE_VIEWER = 3;
 }
 
 // Platform-wide roles, held independently of any organization, project, or
 // model. `GLOBAL_ROLE_UNSPECIFIED` is never published on the wire.
 enum GlobalRole {
+  // Invalid.
   GLOBAL_ROLE_UNSPECIFIED = 0;
+  // Super administrator of the platform.
   GLOBAL_ROLE_SUPER_ADMIN = 1;
+  // Administrator of the platform.
   GLOBAL_ROLE_GLOBAL_ADMIN = 2;
+  // Platform support staff.
   GLOBAL_ROLE_SUPPORT = 3;
+  // A platform member with a subscription.
   GLOBAL_ROLE_SUBSCRIBED_MEMBER = 4;
 }

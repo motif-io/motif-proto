@@ -6,7 +6,7 @@ syntax = "proto3";
 package motif.operations.declarations.v1;
 
 import "buf/validate/validate.proto";
-import "motif/operations/values/v1/value.proto";
+import "google/protobuf/any.proto";
 
 // An ordered sequence of concrete values stored in a binding or input default.
 //
@@ -18,6 +18,6 @@ import "motif/operations/values/v1/value.proto";
 // or references.
 message SlotValue {
   // Up to 1,000 members in source order, each matching the enclosing slot's
-  // element type.
-  repeated motif.operations.values.v1.Value members = 1 [(buf.validate.field).repeated.max_items = 1000];
+  // element type. Pack scalars in the corresponding protobuf wrapper message.
+  repeated google.protobuf.Any members = 1 [(buf.validate.field).repeated.max_items = 1000];
 }

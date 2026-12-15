@@ -119,6 +119,7 @@ message LinePattern {
 
 // One element of a line pattern's repeating cycle. Exactly one kind is set.
 message LinePatternElement {
+  // The kind of element. Exactly one is required.
   oneof element {
     option (buf.validate.oneof).required = true;
 
@@ -341,6 +342,7 @@ message FillStyle {
 // An unset source, including a future variant this reader does not know,
 // contributes no line properties; inherit all of them.
 message LineStyleSource {
+  // Where the line properties come from. Unset contributes no line properties.
   oneof source {
     // Must reference an entity carrying a line style asset: LineStyleAsset or
     // LineStyleAssetV2.
@@ -363,6 +365,14 @@ message GeometryStyle {
 
   // Fill color and opacity. Unset leaves the fill unset.
   FillStyle fill = 2;
+
+  // Whether this channel draws the fill. Unset inherits visibility, independently
+  // of fill color and opacity.
+  optional bool show_fill = 3;
+
+  // Whether this channel draws edges. Unset inherits visibility, independently
+  // of the line properties. This does not control annotation ink.
+  optional bool show_edge = 4;
 }
 
 // A named graphic style: cut and projection appearance. Lives on an asset
@@ -426,16 +436,16 @@ message GraphicStyleAsset {
 // the source leaves unset inherits independently through the graphic style
 // cascade. An unset source, including an unknown variant, contributes nothing.
 message GeometryStyleSource {
+  // Where the fill and linework come from. Unset contributes nothing.
   oneof source {
     // Fill and linework owned by the graphic style. Each can still reference
     // its own color or line style through GeometryStyle.
     GeometryStyle properties = 1;
 
     // An asset carrying ShapeStyleAsset or ShapeStyleAssetV2. Resolve the
-    // Shape's fill color, fill opacity, and border line properties using its
-    // own style composition rules. These are the only Shape properties the
-    // channel uses. A missing asset or an asset of the wrong kind contributes
-    // no properties.
+    // Shape's fill color, fill opacity, border line properties, and fill and
+    // border visibility using its own style composition rules. A missing asset
+    // or an asset of the wrong kind contributes no properties.
     //
     // Apply the pinned resolution policy throughout the Shape's dependencies,
     // including its fill color and border line and their references.
@@ -543,8 +553,15 @@ message ViewGraphicStyleAsset {
 // Font identity that survives reload (family name, not an unstable runtime
 // font-database id). A plain embedded message, not a standalone component.
 message Font {
-  // Font family name, e.g. "Roboto".
+  // Font family id. For a family Motif ships, its typographic family name,
+  // e.g. "Roboto" or "Inter". Empty means the application default.
   string family = 1;
   // star font style bits: BOLD = 0x1, ITALIC = 0x2. Unknown bits are ignored.
+  // When weight is set, BOLD mirrors it (set for a weight of 600 or more), so
+  // readers that predate weight still draw regular or bold.
   uint32 style_flags = 2;
+  // Weight on the CSS / OS/2 usWeightClass scale: 400 regular, 500 medium,
+  // 600 semibold, 700 bold. 0 means unset, and the weight comes from the BOLD
+  // bit: 700 when set, 400 otherwise.
+  uint32 weight = 3 [(buf.validate.field).uint32.lte = 1000];
 }

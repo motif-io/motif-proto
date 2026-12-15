@@ -18,11 +18,15 @@ import "motif/operations/declarations/v1/slot_value.proto";
 // ZERO_OR_ONE slots accept at most one record.
 message OutputBinding {
   // Destination output slot name in OperationDefinition.outputs.slots.
-  string output_name = 4 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 50
-  }];
+  optional string output_name = 4 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 50
+    }
+  ];
 
+  // Where the slot's values come from. Exactly one source is required.
   oneof source {
     option (buf.validate.oneof).required = true;
 

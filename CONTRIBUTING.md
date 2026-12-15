@@ -140,6 +140,14 @@ require Motif review.
 
 ## Component Guidelines
 
+### Documentation Comments
+
+Every message, field, oneof, enum, enum value, service, and RPC needs a leading
+comment that explains what it means, not just its name, with units and
+coordinate frames where they apply, so that people and agents can understand
+how to work with the APIs and types. `buf lint` enforces them through its
+`COMMENTS` rules.
+
 ### References
 
 A component that points at other data **must** use the reference types in

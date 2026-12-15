@@ -185,6 +185,7 @@ message Size2 {
 // Further requirements (closure, shared endpoints, winding) are defined by
 // the message that embeds this list.
 message Curve2List {
+  // The segments, in order.
   repeated Curve2 curves = 1;
 }
 
@@ -272,7 +273,9 @@ message Plane {
 
 // A 2d rect with rotation.
 message Box2d {
+  // The rectangle's origin point.
   Point3 origin = 1;
+  // The rectangle's width and height.
   Size2 size = 2;
   // Radians around the "up" axis
   double rotation = 3;
@@ -282,8 +285,11 @@ message Box2d {
 // An infinite circular cylindrical supporting surface. Finite face membership,
 // orientation, axis extents and cap associations belong to its embedding type.
 message Cylinder {
+  // A point on the cylinder's axis, in the embedding coordinate system and units.
   Point3 axis_origin = 1 [(buf.validate.field).required = true];
+  // Unit direction of the cylinder's axis in the embedding coordinate system.
   UnitVector3 axis_direction = 2 [(buf.validate.field).required = true];
+  // Positive finite radius in the embedding coordinate system's distance units.
   double radius = 3 [(buf.validate.field).double = {
     gt: 0
     finite: true
@@ -294,11 +300,14 @@ message Cylinder {
 // and right-handed: y_axis = z_axis cross x_axis. At angle t in radians,
 // p(t) = origin + radius * (cos(t) * x_axis + sin(t) * y_axis).
 message Circle3 {
+  // Orthonormal source frame; the circle lies in its XY plane.
   CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  // Positive finite radius in the frame's distance units.
   double radius = 2 [(buf.validate.field).double = {
     gt: 0
     finite: true
   }];
+  // Optional active angular interval in radians.
   Domain domain = 3;
 }
 
@@ -312,15 +321,19 @@ message Ellipse3 {
     expression: "this.major >= this.minor"
   };
 
+  // Orthonormal source frame; X and Y are the major and minor axis directions.
   CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  // Positive finite major semi-axis length in the frame's distance units.
   double major = 2 [(buf.validate.field).double = {
     gt: 0
     finite: true
   }];
+  // Positive finite minor semi-axis length, no greater than major.
   double minor = 3 [(buf.validate.field).double = {
     gt: 0
     finite: true
   }];
+  // Optional active angular interval in radians.
   Domain domain = 4;
 }
 
@@ -339,15 +352,22 @@ message Ellipse3 {
 // parameterization, which may cross the basis seam. An embedding type defines
 // its allowed trim length and resource bounds.
 message Nurbs3 {
+  // Positive polynomial degree of the basis.
   uint32 degree = 1 [(buf.validate.field).uint32.gt = 0];
+  // Source control polygon in the embedding coordinate system and distance units.
   repeated Point3 control_points = 2;
+  // Distinct, finite, strictly increasing source knot values.
   repeated double knots = 3 [(buf.validate.field).repeated.items.double.finite = true];
+  // Positive multiplicity for each knot, in the same order as knots.
   repeated uint32 multiplicities = 4 [(buf.validate.field).repeated.items.uint32.gt = 0];
+  // Positive finite control-point weights; empty means every weight is one.
   repeated double weights = 5 [(buf.validate.field).repeated.items.double = {
     gt: 0
     finite: true
   }];
+  // Whether the retained source basis is periodic, with its cyclic representation.
   bool periodic = 6;
+  // Finite source basis interval; its length is the period for a periodic basis.
   Domain basis_domain = 7 [(buf.validate.field).required = true];
   // Omitted means the complete basis_domain. Embedding types may require an
   // explicit active domain or impose a shorter trim.

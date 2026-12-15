@@ -1,0 +1,299 @@
+// The messages in this file are unstable APIs. Motif makes no guarantees that
+// these messages will continue to be supported.
+
+syntax = "proto3";
+
+package motif.operations.components.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/any.proto";
+import "motif/extension/v1/reference.proto";
+import "motif/operations/components/v1/component_group.proto";
+
+// An operation value describing the entity trees a graph offers to its caller.
+// Return an `ElementPackage` from an operation, import it into another package,
+// or bind it to the `packages` input of a top-level `Persist` invocation. Each
+// successful publication reconciles that invocation's complete set of roots.
+//
+// # Building a package
+//
+// Start with one entry in `roots` for each public result. Give its `element` a
+// `ComponentGroup` with the values already known, such as a floor's mesh and
+// color. An empty group is valid for a structural parent. Add contained parts
+// to `element.children`. Regeneration creates each entity and its `Member`
+// relationship to its immediate parent. Public roots belong to the model root.
+//
+// To offer a reusable chair in the content library, include
+// motif.data.core.v1.Asset in the chair root's component group and omit Hidden.
+// Instances can then point to that root. An ordinary public root, such as a
+// floor drawn directly in the model, needs neither marker. An Asset can be
+// published as a root or used as a prototype. An ordinary child cannot carry Asset.
+//
+// Give each sibling a distinct, stable `key` when you need its identity to
+// survive reordering. An unkeyed entry takes its identity from its sibling
+// position, including when it forwards an imported root. A key such as
+// `"bracket"` identifies a sibling in this package, independently of any
+// user-visible name on the entity.
+//
+// # Connecting generated entities
+//
+// Use a `RelationshipBuilder` when a component needs the UUID of another
+// entity that this publication will create. The builder's `root` or
+// `prototype` path selects the **recipient**. Its `component_type_tag` selects
+// the component to construct. Each assignment's `path` selects a **field**
+// by protobuf field number. Its `root` or `prototype` source selects the
+// **target** whose UUID goes into that field. Regeneration resolves the
+// selectors after assigning IDs. Use scoped selectors for generated targets.
+// A reference to an existing authored entity can be supplied as a typed literal.
+// An Instance targeting its own live model root would recursively expand the
+// model when placed. Persist rejects that target anywhere in a published tree.
+// An Instance may target the root of a linked model at an explicit version.
+//
+// This complete package in protobuf text format publishes a landing and a
+// handrail with a bracket. The bracket is a child of the handrail. It also
+// receives `Requires` (component 23), whose `target` (field 1) is the landing.
+//
+// ```textproto
+// roots { key: "landing" element { components {} } }
+// roots {
+//   key: "handrail"
+//   element {
+//     components {}
+//     children { key: "bracket" element { components {} } }
+//   }
+// }
+// relationships {
+//   root { path { key: "handrail" } path { key: "bracket" } }
+//   component_type_tag: 23
+//   fields {
+//     path { segments { field: 1 } }
+//     root { path { key: "landing" } }
+//   }
+// }
+// ```
+//
+// # Nesting packages and placing prototypes
+//
+// An import holds a package under a local key or position. Its local key is
+// independent of the upstream package's key and the binding that supplied it.
+// Select one of the imported package's public roots to forward as a root, attach
+// as a child, or reuse as a private prototype. The selected subtree keeps its
+// own relationship scope. Import boundaries add no entities. An unused import
+// contributes nothing, and private prototypes are materialized only when
+// reachable from a published root. A selected imported root can occupy one
+// position in the enclosing package and can be referenced by many placements.
+//
+// In this example, the upstream `furniture` output offers a chair. The caller
+// selects it once as prototype `seat`. The two public placements each receive
+// an `Instance` (component 25) whose `entity` (field 1) points to the same
+// definition. The chair's component group is empty here so the example can
+// focus on the references. The east placement supplies its own translation.
+// The caller assigns the local import key "furniture" in this package.
+//
+// ```textproto
+// imports {
+//   key: "furniture"
+//   value {
+//     roots { key: "chair" element { components {} } }
+//   }
+// }
+// prototypes {
+//   key: "seat"
+//   import {
+//     import { key: "furniture" }
+//     item { key: "chair" }
+//   }
+// }
+// roots { key: "west" element { components {} } }
+// roots {
+//   key: "east"
+//   element {
+//     components {
+//       components {
+//         [type.googleapis.com/motif.data.core.v1.Isometry] {
+//           translation { x: 2 }
+//         }
+//       }
+//     }
+//   }
+// }
+// relationships {
+//   root { path { key: "west" } }
+//   component_type_tag: 25
+//   fields { path { segments { field: 1 } } prototype { key: "seat" } }
+// }
+// relationships {
+//   root { path { key: "east" } }
+//   component_type_tag: 25
+//   fields { path { segments { field: 1 } } prototype { key: "seat" } }
+// }
+// ```
+//
+// Publishing creates two placement entities and one shared definition.
+// Persist marks the prototype head with Asset and Hidden, including when
+// the imported chair already carries Asset. Its geometry appears through
+// each placement and the shared definition stays out of the library. If the
+// chair itself instances a private leg, its own builders still resolve that leg
+// inside the imported package. The caller can place the chair without knowing
+// the chair's private keys. Equivalent resolved prototypes share one
+// model-owned definition, including when published by different invocations.
+message ElementPackage {
+  // Ordered roots offered to the caller. A publishing Persist materializes
+  // each entry as a separate tree. An entry can define an element here or
+  // forward one root from an imported package.
+  repeated ElementOrImport roots = 1;
+
+  // Private definitions used by this package. Persist materializes prototypes
+  // transitively reachable from the published roots, including through their
+  // children and other reachable prototypes. Dependencies between distinct
+  // private definitions must be acyclic. For example, a chair can reference
+  // a leg definition. A reference from that leg back to the chair would
+  // prevent publication. Ordinary relationships within one definition can
+  // point back to its head or to another member. Instance expansion must
+  // still terminate.
+  repeated ElementOrImport prototypes = 2;
+
+  // Packages available by local key or position. Importing a package
+  // makes its public roots available for selection. It publishes nothing by
+  // itself and creates no containment edge.
+  //
+  // Within this package, a selected imported root may occupy at most one
+  // position across roots, prototypes, and all children declared here.
+  // Relationship assignments may reference that root any number of times.
+  repeated Import imports = 3;
+
+  // Recipes for constructing relationship components after generated entity
+  // IDs are known. An imported package's builders retain their original scope,
+  // including when one of its public roots becomes a prototype in the caller.
+  repeated RelationshipBuilder relationships = 4;
+
+  // Stable address of this package within a publishing Persist's input list.
+  // Present keys must be nonempty and unique within that list. An explicit key
+  // lets a root keep its identity when the package is reordered or supplied by
+  // a different binding. An absent key uses the binding and its position.
+  optional string key = 5 [(buf.validate.field).string.min_len = 1];
+}
+
+// One entity and its containment hierarchy.
+message Element {
+  // Component values already known for this entity. An empty group is valid.
+  ComponentGroup components = 1 [(buf.validate.field).required = true];
+
+  // Ordered child attachments. Each materialized child will automatically
+  // become a child of this entity. Attaching an imported root retains its
+  // subtree and builders.
+  repeated ElementOrImport children = 2;
+}
+
+// One entry in a roots, prototypes, or children collection.
+message ElementOrImport {
+  // Stable address of this entry within its sibling collection. Present keys
+  // must be unique among siblings. An unkeyed entry takes its identity from
+  // its zero-based position, including when it forwards an imported root.
+  optional string key = 1 [(buf.validate.field).string.min_len = 1];
+
+  // Exactly one definition is required.
+  oneof definition {
+    option (buf.validate.oneof).required = true;
+
+    // An element constructed in this package.
+    Element element = 2;
+
+    // One public root selected from an imported package.
+    ImportRoot import = 3;
+  }
+}
+
+// Selects one public root across an import boundary. Crossing the boundary
+// adds no level to the entity hierarchy.
+message ImportRoot {
+  // Selects an entry in the current package's imports collection.
+  EntryRef import = 1 [(buf.validate.field).required = true];
+
+  // Selects an entry in the imported package's public roots. If that entry
+  // is itself forwarded, its own declaration identifies its source.
+  EntryRef item = 2 [(buf.validate.field).required = true];
+}
+
+// A package made available under a local key or position.
+message Import {
+  // Local name for this import. Present keys must be unique in the containing
+  // package's imports collection. This key is independent of value.key.
+  optional string key = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The package whose public roots are available through this import.
+  ElementPackage value = 2 [(buf.validate.field).required = true];
+}
+
+// Constructs a registered component on a generated entity. Recipient and
+// target paths resolve in the package that declares this builder.
+message RelationshipBuilder {
+  // Exactly one recipient is required.
+  oneof on {
+    option (buf.validate.oneof).required = true;
+
+    // Start in this package's roots, then descend through children to the
+    // entity that receives the component.
+    EntryPath root = 1;
+
+    // Start in this package's prototypes, then descend through children.
+    // A caller cannot use this path to modify an imported prototype's
+    // private contents.
+    EntryPath prototype = 2;
+  }
+
+  // Registered relationship component type ID. Its descriptor determines
+  // the available fields and the value type accepted by each assignment.
+  int32 component_type_tag = 3 [(buf.validate.field).int32.gt = 0];
+
+  // Assignments to distinct, nonoverlapping fields or collection entries.
+  repeated Assignment fields = 4;
+
+  // Supplies the value for one field of the relationship component.
+  message Assignment {
+    // Destination inside the component being constructed. This field path
+    // selects protobuf fields, list entries, or map entries.
+    motif.extension.v1.FieldPath path = 1 [(buf.validate.field).required = true];
+
+    // Exactly one source supplies the value at the destination.
+    oneof source {
+      option (buf.validate.oneof).required = true;
+
+      // A typed message or a scalar packed in its protobuf wrapper.
+      google.protobuf.Any value = 2;
+
+      // Numeric enum value interpreted using the destination descriptor.
+      int32 enum_number = 3;
+
+      // Resolve a public root or one of its ordinary descendants and write
+      // its generated UUID in the form required by the destination field.
+      EntryPath root = 4;
+
+      // Resolve one head in this package's prototypes collection. For
+      // Instance.entity, this is the single definition being instanced.
+      EntryRef prototype = 5;
+    }
+  }
+}
+
+// Locates an entity through containment. The first step selects a member of
+// the starting collection named by the enclosing field. Each subsequent step
+// selects one child of the preceding element.
+message EntryPath {
+  // The first step selects the head and each successive step selects a child.
+  repeated EntryRef path = 1 [(buf.validate.field).repeated.min_items = 1];
+}
+
+// Selects one entry in the collection named by the enclosing field.
+message EntryRef {
+  // Exactly one selector is required.
+  oneof selector {
+    option (buf.validate.oneof).required = true;
+
+    // Select the entry with this explicit key.
+    string key = 1 [(buf.validate.field).string.min_len = 1];
+
+    // Select the entry at this zero-based position, whether keyed or unkeyed.
+    uint32 index = 3;
+  }
+}

@@ -40,7 +40,7 @@ import "motif/extension/v1/options.proto";
 // such. Element identity is local to a geometry entry and snapshot; these records
 // do not establish durable identity across regeneration or between placements.
 message GeometryMetadata {
-  option (motif.extension.v1.message).component = 278;
+  option (motif.extension.v1.message).component = 279;
 
   // Required semantic format, independent of the Protobuf schema version.
   // Format 1 is defined here. Missing, zero or unsupported values
@@ -54,10 +54,13 @@ message GeometryMetadata {
   oneof state {
     option (buf.validate.oneof).required = true;
 
+    // Provider-certified topology for the paired Mesh and current source.
     Available available = 2;
+    // Completed result with no authoritative topology available for this owner.
     google.protobuf.Empty unavailable = 3;
   }
 
+  // Source topology certified against the owner's paired Mesh.
   message Available {
     // Retired from the unpublished draft; do not reuse the field number or name.
     reserved 1;
@@ -69,6 +72,7 @@ message GeometryMetadata {
     repeated GeometryTable geometry_tables = 2;
   }
 
+  // Face, edge and segment tables for one entry of the paired Mesh.data.
   message GeometryTable {
     // Zero-based index into the paired Mesh.data, including actual emitted-body
     // ordering when a producer skips a body.
@@ -85,6 +89,7 @@ message GeometryMetadata {
     repeated SourceSegment source_segments = 4;
   }
 
+  // Finite source-face membership and an optional supporting surface.
   message FaceRecord {
     // <remove>
     // Sorted, positive-count, bounded source-triangle ranges. A triangle may
@@ -111,20 +116,28 @@ message GeometryMetadata {
     // rectangular parameter domain does not fill holes or extend selection.
     // </add>
     oneof surface {
+      // Planar supporting surface with this face's orientation.
       Plane plane = 2;
+      // Cylindrical supporting surface with this face's orientation and axes.
       Cylinder cylinder = 3;
     }
   }
 
+  // A contiguous range of source-triangle ordinals in one geometry entry.
   message TriangleRange {
+    // Zero-based ordinal of the first triangle in the paired triangle stream.
     uint32 first_triangle = 1;
+    // Positive number of consecutive triangles in this range.
     uint32 triangle_count = 2 [(buf.validate.field).uint32.gt = 0];
   }
 
   // Orientation relative to a supporting plane normal or cylinder radial normal.
   enum NormalSense {
+    // No certified orientation; invalid where a supporting surface is supplied.
     NORMAL_SENSE_UNSPECIFIED = 0;
+    // Face orientation agrees with the supporting surface's normal.
     NORMAL_SENSE_FORWARD = 1;
+    // Face orientation opposes the supporting surface's normal.
     NORMAL_SENSE_REVERSED = 2;
   }
 
@@ -144,6 +157,7 @@ message GeometryMetadata {
     reserved 1, 2;
     reserved "origin", "normal";
 
+    // Orientation of this face relative to the supporting plane's normal.
     NormalSense normal_sense = 3 [
       (buf.validate.field).enum.defined_only = true,
       (buf.validate.field).enum.not_in = 0
@@ -158,11 +172,13 @@ message GeometryMetadata {
   }
   // </add>
 
+  // Face orientation and certified finite axes on a shared cylindrical surface.
   message Cylinder {
     // Retired unpublished primitive fields; the shared basis has a new tag.
     reserved 1, 2, 3;
     reserved "axis_origin", "axis_direction", "radius";
 
+    // Orientation of this face relative to the cylinder's radial normal.
     NormalSense normal_sense = 4 [
       (buf.validate.field).enum.defined_only = true,
       (buf.validate.field).enum.not_in = 0
@@ -171,9 +187,11 @@ message GeometryMetadata {
     // Finite, producer-certified axis extents and cap associations belong to
     // this face wrapper, independently of its infinite supporting surface.
     repeated AxisSpan axis_spans = 5;
+    // Infinite supporting cylinder in the paired mesh's local coordinates.
     motif.data.geometry.v1.Cylinder basis = 6 [(buf.validate.field).required = true];
   }
 
+  // A finite certified interval on the containing cylinder's axis.
   message AxisSpan {
     option (buf.validate.message).cel = {
       id: "geometry_metadata.axis_span_order"
@@ -183,14 +201,18 @@ message GeometryMetadata {
 
     // p(t) = axis_origin + t * axis_direction, with finite lower < upper.
     double lower = 1 [(buf.validate.field).double.finite = true];
+    // Upper parameter in the same distance units, strictly greater than lower.
     double upper = 2 [(buf.validate.field).double.finite = true];
 
     // Must include the containing cylinder face, which retains target identity.
     repeated FaceRef side_faces = 3 [(buf.validate.field).repeated.min_items = 1];
+    // Optional provider-confirmed cap association at the lower endpoint.
     CapAssociation lower_cap = 4;
+    // Optional provider-confirmed cap association at the upper endpoint.
     CapAssociation upper_cap = 5;
   }
 
+  // Source faces forming a cap, with an optional explicitly confirmed center.
   message CapAssociation {
     // Faces on the same paired owner and snapshot, certified by the provider
     // against the actual tables.
@@ -201,23 +223,31 @@ message GeometryMetadata {
     motif.data.geometry.v1.Point3 confirmed_center = 2;
   }
 
+  // A face address local to this paired owner's metadata snapshot.
   message FaceRef {
+    // Zero-based Mesh.data entry containing the referenced face table.
     uint32 geometry_index = 1;
+    // Zero-based row in that entry's faces list.
     uint32 face_id = 2;
   }
 
+  // Availability of the analytical curve for one source-edge row.
   message SourceEdgeRecord {
     // Invalid or unsupported curve descriptors withhold only that curve
     // capability; other provider-certified segment uses and faces remain usable.
     oneof curve {
       option (buf.validate.oneof).required = true;
 
+      // Supported, provider-certified curve basis and active edge trim.
       SourceCurveDescriptor available = 1;
+      // Completed result with no usable analytical curve for this edge.
       google.protobuf.Empty unavailable = 2;
     }
   }
 
+  // One producer-certified rendered segment use of a source edge.
   message SourceSegment {
+    // Zero-based row in this geometry entry's source_edges list.
     uint32 source_edge_id = 1;
 
     // Indices into this entry's decoded position table before renderer
@@ -226,9 +256,11 @@ message GeometryMetadata {
     // These are not triangle ordinals, runtime line-primitive IDs, another
     // position buffer or durable references.
     uint32 start_vertex = 2;
+    // End position's index in the same decoded position table as start_vertex.
     uint32 end_vertex = 3;
   }
 
+  // Shared analytical basis with the source edge's finite active trim.
   message SourceCurveDescriptor {
     // Retired unpublished curve payloads are not reinterpreted as shared types.
     reserved 1, 2, 3, 4, 5;
@@ -244,9 +276,13 @@ message GeometryMetadata {
     oneof basis {
       option (buf.validate.oneof).required = true;
 
+      // Straight source edge parameterized by distance along its unit direction.
       motif.data.geometry.v1.Line3 line_basis = 6;
+      // Circular source edge parameterized by angle in radians.
       motif.data.geometry.v1.Circle3 circle_basis = 7;
+      // Elliptical source edge parameterized by angle in radians.
       motif.data.geometry.v1.Ellipse3 ellipse_basis = 8;
+      // Rational B-spline source edge retaining its original knot basis.
       motif.data.geometry.v1.Nurbs3 nurbs_basis = 9;
     }
   }

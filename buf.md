@@ -8,6 +8,7 @@ Motif are at [developers.motif.io](https://developers.motif.io).
 Schemas are grouped at a high level into the following packages:
 - **`motif.api.v1`** - gRPC service API for the Motif platform
 - **`motif.data.<subpackage>.v1`** — Component types defined by Motif, grouped by subpackage
+- **`motif.data.quantity.v1`** — Kinds of quantity defined by Motif, such as `Length` and `Angle`, that numeric fields and values name
 - **`motif.events.v1`** - Message types for notification events sent by the Motif platform
 - **`motif.extension.v1`** — Custom protobuf options and types used to extend the Motif platform with new Component types
 - **`motif.operations.<subpackage>.v1`** — Operation declarations, bindings, references, and value formats

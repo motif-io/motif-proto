@@ -9,8 +9,10 @@ import "motif/extension/v1/options.proto";
 message RevitFamilyType {
   option (motif.extension.v1.message).component = 131;
 
+  // Revit family name.
   string family = 1 [(buf.validate.field).string.max_len = 255];
 
+  // Revit type name within the family.
   string type = 2 [(buf.validate.field).string.max_len = 255];
 }
 
@@ -18,6 +20,7 @@ message RevitFamilyType {
 message RevitCategoryValue {
   option (motif.extension.v1.message).component = 123;
 
+  // The Revit category.
   RevitCategory value = 1;
 }
 
@@ -25,10 +28,14 @@ message RevitCategoryValue {
 message IfcValue {
   option (motif.extension.v1.message).component = 124;
 
+  // The IFC class.
   Ifc value = 1;
 }
 
+// Revit element categories. Each value's comment gives the category's name as
+// Revit displays it.
 enum RevitCategory {
+  // Unspecified; no Revit category is set.
   REVIT_CATEGORY_UNSPECIFIED = 0;
   // Abutment Foundation Tags
   REVIT_CATEGORY_ABUTMENT_FOUNDATION_TAGS = 1;
@@ -921,7 +928,10 @@ enum RevitCategory {
   REVIT_CATEGORY_ZONE_TAGS = 442;
 }
 
+// Industry Foundation Classes (IFC) entity classes. Each value's comment gives
+// the IFC class it represents.
 enum Ifc {
+  // Unspecified; no IFC class is set.
   IFC_UNSPECIFIED = 0;
   // IfcAirTerminal
   IFC_AIR_TERMINAL = 1;

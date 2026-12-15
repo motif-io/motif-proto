@@ -8,6 +8,23 @@ invocations can share a definition while supplying different values.
 These schemas are unstable APIs. Motif makes no guarantees that the messages
 will continue to be supported.
 
+## Publishing and reading generated entities
+
+An operation can return an [`ElementPackage`](../../operations/components/v1/element_package.proto)
+to another graph or to a publishing `Persist` invocation. The package reference
+includes complete examples of connecting generated entities and sharing an
+imported prototype between placements. Each placement uses `Instance` to
+reference a shared prototype head. Regeneration marks that head with
+[`Asset` and `Hidden`](../core/v1/core.proto), so its geometry appears through
+placements and the head stays out of the content library. To offer a chair in
+the library, put `Asset` on the public chair root and omit `Hidden`.
+
+Generated entities carry [`RegenerationOutput`](v1/regeneration_output.proto).
+Read it to find the publishing invocation and its generated tree. External
+writes to the marker are rejected. To change the result, edit the authored
+graph or its inputs. If regeneration fails, the changeset request returns an
+error and the model stays at its last committed version.
+
 ## Declarations and bindings
 
 A **slot** is a named input or output carrying values of a declared type and
@@ -57,6 +74,7 @@ requests.
 `motif.data.operation.v1.OperationDefinition`:
 
 ```textproto
+description: "Doubles the input number."
 inputs {
   slots {
     key: "value"
@@ -100,10 +118,16 @@ definition {
 }
 input_bindings {
   input_name: "value"
-  literal { members { scalar_value { double_value: 3.0 } } }
+  literal {
+    members {
+      type_url: "type.googleapis.com/google.protobuf.DoubleValue"
+      value: "\011\000\000\000\000\000\000\010\100"
+    }
+  }
 }
 ```
 
+The literal packs an encoded `google.protobuf.DoubleValue` containing `3.0`.
 The implementation receives `3.0` as `value` and produces `6.0` as `doubled`.
 Give the invocation entity UUID `20000000-0000-4000-8000-000000000001`. Another
 invocation can consume that result by using the following record in its
@@ -207,11 +231,11 @@ and numeric conversions require explicit operations.
 
 ## Literal values, defaults, and ordering
 
-A [SlotValue](../../operations/declarations/v1/slot_value.proto) contains up to 1,000 ordered
-[Value](../../operations/values/v1/value.proto) members. Each member is a scalar with an
-explicit primitive kind or a message encoded as `google.protobuf.Any`. A message
-uses its registered fully qualified name as logical identity; the `type_url`
-prefix is transport metadata.
+A [SlotValue](../../operations/declarations/v1/slot_value.proto) contains up to
+1,000 ordered `google.protobuf.Any` members. Pack a scalar in its corresponding
+protobuf wrapper message, such as `google.protobuf.DoubleValue` or
+`google.protobuf.BoolValue`. Pack a message using its registered fully qualified
+name as logical identity. The `type_url` prefix is transport metadata.
 
 ONE and ZERO_OR_ONE accept at most one binding record per destination. MANY
 accepts multiple records, concatenating sources in binding-list order and

@@ -21,10 +21,17 @@ message SiteContextRoot {
   // Identifier of the source snapshot.
   optional string snapshot_id = 2;
 
-  // Query/cull bounding box in project shared meters (east, north).
+  // Query/cull bounding box in project shared meters (east, north). This field
+  // is the minimum east (x) coordinate of the box.
   double bbox_min_x = 3;
+  // Minimum north (y) coordinate of the query/cull bounding box, in project
+  // shared meters.
   double bbox_min_y = 4;
+  // Maximum east (x) coordinate of the query/cull bounding box, in project
+  // shared meters.
   double bbox_max_x = 5;
+  // Maximum north (y) coordinate of the query/cull bounding box, in project
+  // shared meters.
   double bbox_max_y = 6;
 }
 
@@ -67,14 +74,22 @@ message SiteBuilding {
 message SiteRasterGround {
   option (motif.extension.v1.message).component = 85;
 
-  // Corner coordinates of the ground quad, in shared meters.
+  // Corner coordinates of the ground quad, in shared meters. This field is the
+  // east (x) coordinate of corner 0.
   double corner_0_x = 1;
+  // North (y) coordinate of corner 0 of the ground quad, in shared meters.
   double corner_0_y = 2;
+  // East (x) coordinate of corner 1 of the ground quad, in shared meters.
   double corner_1_x = 3;
+  // North (y) coordinate of corner 1 of the ground quad, in shared meters.
   double corner_1_y = 4;
+  // East (x) coordinate of corner 2 of the ground quad, in shared meters.
   double corner_2_x = 5;
+  // North (y) coordinate of corner 2 of the ground quad, in shared meters.
   double corner_2_y = 6;
+  // East (x) coordinate of corner 3 of the ground quad, in shared meters.
   double corner_3_x = 7;
+  // North (y) coordinate of corner 3 of the ground quad, in shared meters.
   double corner_3_y = 8;
   // Identifier of the baked texture asset.
   optional bytes texture_asset_id = 9;

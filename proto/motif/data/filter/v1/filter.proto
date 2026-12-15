@@ -35,13 +35,17 @@ import "motif/extension/v1/reference.proto";
 message SavedFilter {
   option (motif.extension.v1.message).component = 229;
 
+  // The filter expression. Required.
   FilterExpression expression = 1 [(buf.validate.field).required = true];
 }
 
 // A filter expression. Target indexes in the expression refer to `targets`.
 message FilterExpression {
+  // The top-level node of the expression. Required.
   FilterNode root = 1 [(buf.validate.field).required = true];
 
+  // The entities that target indexes in the expression name, by position
+  // in this list. At most 5000.
   repeated FilterTarget targets = 2 [(buf.validate.field).repeated.max_items = 5000];
 }
 
@@ -58,6 +62,7 @@ message FilterTarget {
 
 // A node of a filter expression.
 message FilterNode {
+  // The kind of node. Required.
   oneof node {
     option (buf.validate.oneof).required = true;
 
@@ -65,12 +70,15 @@ message FilterNode {
     FilterNodeList all = 1;
     // Matches entities matched by any node; an empty list matches none.
     FilterNodeList any = 2;
+    // Matches entities that the node does not match.
     FilterNode not = 3;
     // Matches the definitions of entities matched by the node.
     FilterNode definitions_of = 4;
+    // Matches entities whose property passes the condition.
     FilterCondition condition = 5;
     // Matches entities holding the persisted component with this ID.
     int32 has_component = 6 [(buf.validate.field).int32.gt = 0];
+    // Matches the entities at these target indexes.
     FilterTargetIndexes entities = 7;
     // Matches entities whose placement path or source asset reaches the
     // target at this index.
@@ -87,31 +95,46 @@ message FilterNode {
 
 // The nodes of an `all` or an `any`.
 message FilterNodeList {
+  // The child nodes. At most 2000.
   repeated FilterNode nodes = 1 [(buf.validate.field).repeated.max_items = 2000];
 }
 
 // The targets of an `entities` node.
 message FilterTargetIndexes {
+  // Indexes into the expression's `targets`. At most 5000.
   repeated uint32 indexes = 1 [(buf.validate.field).repeated.max_items = 5000];
 }
 
 // A test of an entity property.
 message FilterCondition {
+  // The property value that the condition tests. Required.
   FilterPropertyRead read = 1 [(buf.validate.field).required = true];
 
+  // The test applied to the value read. Required.
   oneof op {
     option (buf.validate.oneof).required = true;
 
+    // Passes when the entity has a value.
     google.protobuf.Empty exists = 2;
+    // Passes when the entity has no value.
     google.protobuf.Empty not_exists = 3;
+    // Passes when the value equals the operand.
     FilterOperand eq = 4;
+    // Passes when the value does not equal the operand.
     FilterOperand ne = 5;
+    // Passes when the value is less than the operand.
     FilterOperand lt = 6;
+    // Passes when the value is less than or equal to the operand.
     FilterOperand le = 7;
+    // Passes when the value is greater than the operand.
     FilterOperand gt = 8;
+    // Passes when the value is greater than or equal to the operand.
     FilterOperand ge = 9;
+    // Passes when the value is text that contains this text.
     string contains = 10;
+    // Passes when the value is text that starts with this text.
     string starts_with = 11;
+    // Passes when the value equals any of the operands.
     FilterOperandList any_of = 12;
     // Matches text that is one of the paths or below one.
     FilterPathList path_under = 13;
@@ -120,6 +143,7 @@ message FilterCondition {
 
 // The operands of an `any_of`.
 message FilterOperandList {
+  // The operands. At most 1000.
   repeated FilterOperand operands = 1 [(buf.validate.field).repeated.max_items = 1000];
 }
 
@@ -132,6 +156,7 @@ message FilterOperandList {
 // text never matches, and an empty list of paths matches nothing. Positional
 // codes, such as UniFormat, use `starts_with`.
 message FilterPathList {
+  // The text that splits a value and each path into segments. Not empty.
   string separator = 1 [(buf.validate.field).string.min_len = 1];
 
   // A path whose last segment is empty, such as "" or "A/", fails to compile;
@@ -141,11 +166,15 @@ message FilterPathList {
 
 // A value that a condition compares with.
 message FilterOperand {
+  // The operand. Required.
   oneof value {
     option (buf.validate.oneof).required = true;
 
+    // A text value.
     string text = 1;
+    // A finite number; lengths, angles, and areas in SI units.
     double number = 2 [(buf.validate.field).double.finite = true];
+    // A boolean value.
     bool boolean = 3;
     // A target index, for a property whose value is a reference, such as a
     // level.
@@ -157,6 +186,7 @@ message FilterOperand {
 
 // A property and which of its values to read.
 message FilterPropertyRead {
+  // The property to read. Required.
   FilterProperty property = 1 [(buf.validate.field).required = true];
 
   // Defaults to the effective value.
@@ -165,13 +195,17 @@ message FilterPropertyRead {
 
 // The property that a condition reads.
 message FilterProperty {
+  // How the property is identified. Required.
   oneof property {
     option (buf.validate.oneof).required = true;
 
     // A client-derived property key, such as `name` or `level`.
     string registered = 1 [(buf.validate.field).string.min_len = 1];
+    // A persisted component field.
     FilterStoredField field = 2;
+    // A parameter by name.
     FilterParameter parameter = 3;
+    // An imported property.
     FilterForeignProperty foreign = 4;
     // Inside a computed value, a read of one is the same value as its
     // operation nested in its place; writers write the nested operation.
@@ -216,6 +250,7 @@ message FilterProperty {
 // declares for its number, such as `REVIT_CATEGORY_DOORS`. As a plain value,
 // a reference, or an enum value the reader does not know, has no value.
 message FilterComputedValue {
+  // The value or the operation that computes it. Required.
   oneof value {
     option (buf.validate.oneof).required = true;
 
@@ -226,9 +261,13 @@ message FilterComputedValue {
     // quotient it is a plain factor. An operation on literals alone acts as
     // one literal, and a computation of literals alone is a plain number.
     double literal = 2 [(buf.validate.field).double.finite = true];
+    // The sum of the values.
     FilterComputedValues add = 3;
+    // The left value minus the right value.
     FilterComputedPair subtract = 4;
+    // The product of the values.
     FilterComputedValues multiply = 5;
+    // The left value divided by the right value.
     FilterComputedPair divide = 6;
     // The least whole number at or above the value. `ceil`, `floor`, and
     // `round` round in the SI unit of the value and keep its measure.
@@ -250,6 +289,7 @@ message FilterComputedValue {
 
 // The values of an `add`, a `multiply`, or a `coalesce`.
 message FilterComputedValues {
+  // The values, in order. From 2 to 100.
   repeated FilterComputedValue values = 1 [(buf.validate.field).repeated = {
     min_items: 2
     max_items: 100
@@ -258,14 +298,18 @@ message FilterComputedValues {
 
 // The values of a `subtract` or a `divide`, in order.
 message FilterComputedPair {
+  // The value subtracted from, or divided. Required.
   FilterComputedValue left = 1 [(buf.validate.field).required = true];
+  // The value subtracted, or divided by. Required.
   FilterComputedValue right = 2 [(buf.validate.field).required = true];
 }
 
 // A persisted component field, identified by component ID and field-number
 // path so schema renames do not affect it.
 message FilterStoredField {
+  // The ID of the component that holds the field.
   int32 component_id = 1 [(buf.validate.field).int32.gt = 0];
+  // The field-number path to the field within the component. Required.
   motif.extension.v1.FieldPath path = 2 [(buf.validate.field).required = true];
 }
 
@@ -274,6 +318,7 @@ message FilterStoredField {
 // declarations of different kinds read as plain values (see
 // `FilterComputedValue`).
 message FilterParameter {
+  // The parameter's name. Not empty.
   string name = 1 [(buf.validate.field).string.min_len = 1];
   // A target index. Unset reads the parameter on whichever asset each entity
   // places.
@@ -282,6 +327,7 @@ message FilterParameter {
 
 // An imported property, identified by the exact key written by the import.
 message FilterForeignProperty {
+  // The key as the import wrote it. Not empty.
   string key = 1 [(buf.validate.field).string.min_len = 1];
 }
 
@@ -292,7 +338,9 @@ message FilterForeignProperty {
 // first available of the own value, the asset variant value, and the values
 // along the placement path.
 enum FilterValueSource {
+  // Unspecified; reads the effective value.
   FILTER_VALUE_SOURCE_UNSPECIFIED = 0;
+  // The own value: one set on the element itself.
   FILTER_VALUE_SOURCE_OWN = 1;
   // The value of the definition: the root of the entity's first source asset,
   // else the asset at the end of its placement path. An entity with no

@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package motif.extension.v1;
+
+// Marks a message as a quantity kind via
+// `option (motif.extension.v1.message).quantity`.
+//
+// A kind says what a number measures (such as length or angle), not its unit.
+// A kind's canonical unit is the SI unit for its dimension: meters for length,
+// radians for angle, square meters for area. Fields store the canonical unit,
+// except a few older fields that store a scaled value and declare the scale
+// with `FieldQuantity.decimal_exponent`.
+//
+// Kinds with the same dimension are still separate kinds. For example,
+// `Length` and `PaperLength` cannot be added or compared.
+//
+// Any package can define kinds; Motif's own are in `motif.data.quantity.v1`.
+// A kind message has no fields. Once merged, its name and dimension cannot
+// change.
+message QuantitySpec {
+  // The kind's dimension. Leave empty for dimensionless kinds, such as a
+  // ratio.
+  QuantityDimension dimension = 1;
+}
+
+// A kind's dimension, given as the power of each base quantity.
+//
+// Uses the seven SI base quantities plus angle. Angle is its own base quantity
+// so angles stay distinct from ratios. Unused base quantities have power 0.
+// For example, area is `{length: 2}` and volume flow rate is
+// `{length: 3, time: -1}`.
+message QuantityDimension {
+  // Power of length (meters).
+  sint32 length = 1;
+  // Power of mass (kilograms).
+  sint32 mass = 2;
+  // Power of time (seconds).
+  sint32 time = 3;
+  // Power of electric current (amperes).
+  sint32 current = 4;
+  // Power of temperature (kelvins).
+  sint32 temperature = 5;
+  // Power of amount of substance (moles).
+  sint32 amount = 6;
+  // Power of luminous intensity (candelas).
+  sint32 luminous_intensity = 7;
+  // Power of angle (radians).
+  sint32 angle = 8;
+}
+
+// Marks what kind of quantity a field holds, via
+// `(motif.extension.v1.field).quantity`.
+//
+// Applies to numeric fields (singular or repeated) or a `DataReference` field
+// whose expected type is `TYPE_DOUBLE`. Annotating a field does not change how
+// values are encoded. Use `optional` on a new field when unset must differ
+// from zero.
+message FieldQuantity {
+  // Full name of a message marked with
+  // `option (motif.extension.v1.message).quantity`, such as
+  // `motif.data.quantity.v1.Length`. The name is a string, not an import:
+  // readers resolve it from a descriptor pool that also includes the kind's
+  // file.
+  string type = 1;
+
+  // Only for a few existing fields that store a scaled value: SI value =
+  // stored value * 10^decimal_exponent (millimeters use -3). Zero otherwise;
+  // new fields never set this.
+  sint32 decimal_exponent = 2;
+}

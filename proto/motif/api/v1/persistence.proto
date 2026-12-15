@@ -379,6 +379,9 @@ message ChangesetListItem {
     expression: "!has(this.semantic_history) || this.semantic_history.stages.exists(result, result.stage == 69) == this.has_derived"
   };
 
+  // Whether changes committed concurrently with a changeset, after the version
+  // the client had seen, touched the same entities.
+  //
   // buf:lint:ignore ENUM_VALUE_PREFIX
   // buf:lint:ignore ENUM_ZERO_VALUE_SUFFIX
   enum ChangesetRace {
@@ -453,6 +456,7 @@ message SemanticHistory {
 
     // Entity UUID.
     bytes entity_id = 1 [(buf.validate.field).bytes.len = 16];
+    // How the entity's lifecycle changed. Required.
     Verb verb = 2 [(buf.validate.field).enum = {
       defined_only: true
       not_in: [0]
@@ -465,6 +469,8 @@ message SemanticHistory {
 
   // Typed source assignment.
   message Classification {
+    // The classification system and the value assigned in it. Exactly one is
+    // required.
     oneof assignment {
       option (buf.validate.oneof).required = true;
 
@@ -602,6 +608,8 @@ message ChangesetResponse {
   // Populated when ERROR_CONCURRENT_ENTITY_UPDATE is returned.
   ConflictDetails conflict_details = 5;
 
+  // The entities and server version behind an ERROR_CONCURRENT_ENTITY_UPDATE
+  // rejection.
   message ConflictDetails {
     // Entity IDs that were modified by the client _and_ also written to the server after the client's max_known_version.
     repeated bytes entity_ids = 1;
