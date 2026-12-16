@@ -834,78 +834,7 @@ message HistoryEnrichmentFinished {
   optional bytes author_id = 6 [(buf.validate.field).bytes.len = 16];
 
   // Recorded origin, when supplied, for both standard and client_revert.
-  Provenance provenance = 7;
-
-  // The origin recorded for this version. Identifiers do not grant access.
-  message Provenance {
-    // A direct edit by Motif AI.
-    message Agent {
-      // Public conversation UUID.
-      bytes conversation_id = 1 [(buf.validate.field).bytes.len = 16];
-      // Logical turn UUID, preserved across retries.
-      bytes turn_id = 2 [(buf.validate.field).bytes.len = 16];
-    }
-
-    // An edit made in the web editor.
-    message RavenWebEditor {
-      // The command the user chose, independent of the RPC used to save it.
-      enum Intent {
-        // An ordinary edit or no command supplied.
-        INTENT_UNSPECIFIED = 0;
-        // Undo a change.
-        INTENT_UNDO = 1;
-        // Redo a change.
-        INTENT_REDO = 2;
-        // Restore a prior version.
-        INTENT_RESTORE = 3;
-      }
-
-      // The initiating command.
-      Intent intent = 1;
-    }
-
-    // A Model Context Protocol (MCP) client editing through a model session.
-    message Mcp {
-      // Motif model session UUID, shared across calls in this session.
-      bytes session_id = 1 [(buf.validate.field).bytes.len = 16];
-      // Approved app for this report. Treat absent or unknown values as unnamed.
-      optional motif.api.v1.McpApp app = 2 [(buf.validate.field).enum.not_in = 0];
-    }
-
-    // A direct SDK edit.
-    message Sdk {}
-
-    // An edit made through the Revit plug-in.
-    message RevitPlugin {}
-
-    // A workflow execution, including one launched from a conversation.
-    message Workflow {
-      // Identifier of the workflow definition.
-      string workflow_id = 1 [(buf.validate.field).string.min_len = 1];
-      // Execution UUID, preserved across retries and resumed steps.
-      bytes run_id = 2 [(buf.validate.field).bytes.len = 16];
-      // Public conversation UUID when the run belongs to a conversation.
-      optional bytes conversation_id = 3 [(buf.validate.field).bytes.len = 16];
-    }
-
-    // The single source of this version.
-    oneof origin {
-      option (buf.validate.oneof).required = true;
-
-      // Motif AI acting directly.
-      Agent agent = 1;
-      // Web editor.
-      RavenWebEditor raven_web_editor = 2;
-      // MCP, including when the server uses the SDK.
-      Mcp mcp = 3;
-      // SDK used directly.
-      Sdk sdk = 4;
-      // Revit plug-in.
-      RevitPlugin revit_plugin = 5;
-      // Workflow, regardless of how it was started.
-      Workflow workflow = 6;
-    }
-  }
+  motif.api.v1.ChangesetProvenance provenance = 7;
 }
 
 // A milestone in the model was created, changed or removed, recording a new
