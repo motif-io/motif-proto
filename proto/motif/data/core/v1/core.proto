@@ -352,9 +352,17 @@ message GeneratedTextureRepresentation {
   // this no longer matches the entity's Representation. Required.
   motif.extension.v1.RepresentationReference original = 2 [(buf.validate.field).required = true];
 
-  // The source data used for generation, including the Representation on
-  // this entity. Required.
-  motif.data.auxiliary.v1.Source source = 3 [(buf.validate.field).required = true];
+  // The source data used for generation. At least one entry in source.data
+  // must reference Representation (component 4) via this_entity. Additional
+  // dependencies are allowed.
+  motif.data.auxiliary.v1.Source source = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "generated_texture_representation.source_representation_required"
+      message: "source.data must reference Representation (component 4) on this entity"
+      expression: "this.data.exists(ref, has(ref.this_entity) && ref.component_id == 4)"
+    }
+  ];
 }
 
 // How a type's values relate to the entity it is bound to.
