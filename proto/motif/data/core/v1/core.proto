@@ -341,7 +341,7 @@ message GeneratedThumbnailRepresentation {
 // The original representation remains authoritative for export and editing.
 message GeneratedTextureRepresentation {
   option (motif.extension.v1.message) = {
-    component: 283
+    component: 284
     auxiliary: {}
   };
 
