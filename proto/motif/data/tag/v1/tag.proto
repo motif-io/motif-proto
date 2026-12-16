@@ -154,3 +154,17 @@ message ReferenceCalloutShape {
   // a straight leader.
   motif.data.geometry.v1.Point2 leader_elbow = 6;
 }
+
+// The cut line of a section reference marker, in the host view's projected 2D
+// model units. The section looks to the right of the line from start to end,
+// or to the left when flipped. It is independent of the target view's camera.
+message ReferenceSectionLine {
+  option (motif.extension.v1.message).component = 287;
+
+  // Tail end of the cut line.
+  motif.data.geometry.v1.Point2 start = 1 [(buf.validate.field).required = true];
+  // Head end of the cut line.
+  motif.data.geometry.v1.Point2 end = 2 [(buf.validate.field).required = true];
+  // Whether the section looks to the left of the line instead of the right.
+  bool flipped = 3;
+}
