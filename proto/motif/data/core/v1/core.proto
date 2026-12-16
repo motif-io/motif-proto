@@ -285,6 +285,26 @@ message GeneratedThumbnailRepresentation {
   ];
 }
 
+// A regenerable texture archive derived from the raster on this entity.
+// The original representation remains authoritative for export and editing.
+message GeneratedTextureRepresentation {
+  option (motif.extension.v1.message) = {
+    component: 283
+    auxiliary: {}
+  };
+
+  // The archive containing indexed texture levels. Required.
+  motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
+
+  // The original raster used to generate the archive. Ignore the archive if
+  // this no longer matches the entity's Representation. Required.
+  motif.extension.v1.RepresentationReference original = 2 [(buf.validate.field).required = true];
+
+  // The source data used for generation, including the Representation on
+  // this entity. Required.
+  motif.data.auxiliary.v1.Source source = 3 [(buf.validate.field).required = true];
+}
+
 // How a type's values relate to the entity it is bound to.
 enum BindingMode {
   // Unspecified binding mode.
