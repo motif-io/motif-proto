@@ -5,7 +5,6 @@ package motif.data.geometry.v1;
 import "buf/validate/validate.proto";
 import "motif/data/geometry/v1/geometry.proto";
 
-// <add>
 // A circular cylindrical surface in an orthonormal, right-handed source frame.
 // Parameter U is an angle in radians from the frame's X axis toward its Y axis,
 // where Y = Z cross X. Parameter V is distance along the frame's Z axis, in the
@@ -27,4 +26,3 @@ message Cylinder {
   // Valid axial extent in the frame's distance units.
   Domain v_domain = 4;
 }
-// </add>

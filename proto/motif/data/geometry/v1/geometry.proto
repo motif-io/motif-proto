@@ -281,7 +281,6 @@ message Box2d {
   double rotation = 3;
 }
 
-// <add>
 // A circle or circular arc in three-dimensional space. The frame is orthonormal
 // and right-handed: y_axis = z_axis cross x_axis. At angle t in radians,
 // p(t) = origin + radius * (cos(t) * x_axis + sin(t) * y_axis).
@@ -359,4 +358,3 @@ message Nurbs3 {
   // explicit active domain or impose a shorter trim.
   Domain domain = 8;
 }
-// </add>

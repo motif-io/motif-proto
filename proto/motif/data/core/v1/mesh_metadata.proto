@@ -8,7 +8,6 @@ import "motif/data/geometry/v1/geometry.proto";
 import "motif/data/geometry/v1/surface.proto";
 import "motif/extension/v1/options.proto";
 
-// <add>
 // Source metadata supplied with a Mesh on the same logical owner and model
 // snapshot, by geometry generation or import. The provider certifies the pair;
 // this component does not change Mesh.data or its ordering.
@@ -228,4 +227,3 @@ message GeometryTopology {
     }
   }
 }
-// </add>
