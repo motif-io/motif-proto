@@ -21,9 +21,7 @@ import "motif/data/external/v1/categories.proto";
 //
 // ApplyChangeset, ApplyChangesetStream, RevertToVersion and RevertOneChange
 // accept optional provenance for the new version. Omission leaves the source
-// unknown. A declaration without a recognized origin or with invalid required
-// metadata returns INVALID_ARGUMENT before commit. The authenticated caller
-// determines the author independently of the declared origin.
+// unknown.
 //
 // buf:lint:ignore SERVICE_SUFFIX
 service Persistence {
@@ -1722,7 +1720,7 @@ message ListChangesetsIndexRequest {
   }
 
   // Applies to all pages, expansions and focus requests. Omission selects
-  // REPEATED_EDITS. Unsupported strategies return INVALID_ARGUMENT.
+  // REPEATED_EDITS.
   HistoryGroupingStrategy grouping_strategy = 10 [(buf.validate.field).enum.defined_only = true];
 }
 
