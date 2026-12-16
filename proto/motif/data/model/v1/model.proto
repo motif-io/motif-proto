@@ -74,12 +74,29 @@ message Level {
   option (motif.extension.v1.message).component = 13;
 }
 
-// Marks a vertical grid plane that can rotate freely about the vertical axis.
-// CoordinateSystem3 on the same entity places the plane. Its local X axis
-// follows the grid line and its local Y axis points up. GridLineLabel supplies
-// the label and DatumExtent bounds the plane.
+// A straight vertical grid plane. Its origin is the placement origin at model
+// elevation zero. U follows placement.x_axis in the model XY plane and V points
+// along model +Z. GridLineLabel supplies the label and DatumExtent the bounds.
 message GridLine {
   option (motif.extension.v1.message).component = 279;
+
+  // Position and direction in plan. The grid plane's normal is U cross V.
+  motif.data.geometry.v1.CoordinateSystem2 placement = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "grid_line.origin"
+      message: "the grid origin must be present and finite"
+      expression: "has(this.origin) && [this.origin.x, this.origin.y].all(v, !v.isNan() && !v.isInf())"
+    },
+    (buf.validate.field).cel = {
+      id: "grid_line.direction"
+      message: "the grid direction must be a unit vector"
+      expression:
+        "has(this.x_axis) && "
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y >= 0.999999 && "
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y <= 1.000001"
+    }
+  ];
 }
 
 // The label of a grid line, such as "A" or "1".
@@ -90,21 +107,21 @@ message GridLineLabel {
   string label = 1;
 }
 
-// Rectangular bounds of a grid line or reference plane in the local XY plane
-// of its CoordinateSystem3. The center and full spans are in meters.
+// Rectangular bounds in meters. A grid uses the U and V axes defined by
+// GridLine. A reference plane uses the local X and Y axes of its CoordinateSystem3.
 message DatumExtent {
   option (motif.extension.v1.message).component = 281;
 
-  // The rectangle center along the local X axis.
+  // The rectangle center along U.
   double center_u = 1 [(buf.validate.field).double.finite = true];
-  // The rectangle center along the local Y axis.
+  // The rectangle center along V.
   double center_v = 2 [(buf.validate.field).double.finite = true];
-  // The full span along the local X axis.
+  // The full span along U.
   double length_u = 3 [(buf.validate.field).double = {
     gt: 0
     finite: true
   }];
-  // The full span along the local Y axis.
+  // The full span along V.
   double length_v = 4 [(buf.validate.field).double = {
     gt: 0
     finite: true
