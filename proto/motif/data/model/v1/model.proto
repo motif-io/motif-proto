@@ -74,11 +74,10 @@ message Level {
   option (motif.extension.v1.message).component = 13;
 }
 
-// Marks a vertical grid plane. CoordinateSystem3 on the same entity places
-// the plane, GridLineLabel names it, and DatumExtent bounds it.
-//
-// Existing grids can use the corresponding motif.data.fde.datum.v1 components.
-// Readers must support both sets of IDs before writers use these components.
+// Marks a vertical grid plane that can rotate freely about the vertical axis.
+// CoordinateSystem3 on the same entity places the plane. Its local X axis
+// follows the grid line and its local Y axis points up. GridLineLabel supplies
+// the label and DatumExtent bounds the plane.
 message GridLine {
   option (motif.extension.v1.message).component = 279;
 }
