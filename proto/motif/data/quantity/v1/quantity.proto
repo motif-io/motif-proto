@@ -80,8 +80,10 @@ message SectionModulus {
   };
 }
 
-// A structural section's second moment of area, including torsion constants.
-// In meters to the fourth power. Not a mass moment of inertia.
+// A structural section's second moment of area or Saint-Venant torsion
+// constant, both in meters to the fourth power. For noncircular sections,
+// the torsion constant can differ from the polar second moment of area.
+// This kind excludes mass moments of inertia.
 message SecondMomentOfArea {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 4}
@@ -303,9 +305,9 @@ message ThermalConductivity {
   };
 }
 
-// A construction's area-specific thermal resistance (R-value). In square meter
-// kelvins per watt, the same as per degree Celsius. Not the thermal resistance
-// of a whole element in kelvins per watt.
+// A construction's area-specific thermal resistance (R-value), in m²·K/W.
+// For temperature differences, m²·°C/W is equivalent. A whole element's
+// thermal resistance in K/W is a separate quantity.
 message ThermalResistance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
@@ -340,9 +342,10 @@ message HeatCapacityPerArea {
   };
 }
 
-// A layer's water vapor permeance. In kilograms per pascal second square
-// meter. A permeance even when the source calls it permeability; a vapor
-// permeability per unit thickness has a different dimension.
+// A layer's water vapor permeance, in kg/(Pa·s·m²). For a homogeneous layer,
+// divide the material's vapor permeability in kg/(Pa·s·m) by the layer's
+// thickness in meters. A source value in kg/(Pa·s·m²) is already permeance,
+// even if the source calls it permeability.
 message VaporPermeance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
