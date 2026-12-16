@@ -236,12 +236,64 @@ message ScalarValue {
   }
 }
 
-// Arbitrary externally-sourced properties carried on an entity.
+// Arbitrary externally-sourced properties carried on an entity. The model's
+// `ForeignPropertyDefinitions` says how to read their numbers.
 message ForeignProperties {
   option (motif.extension.v1.message).component = 38;
 
   // The properties, keyed by name.
   map<string, ScalarValue> properties = 1;
+}
+
+// How to read the numbers in a model's `ForeignProperties`.
+//
+// Lives on the model entity (the model's sentinel entity), and a model holds at
+// most one. It describes only that model's own entities.
+//
+// One writer owns a model's `ForeignProperties` and keeps this current. A
+// changed definition is written in the same changeset as the values it
+// describes. A new one may come in a later changeset, since numbers without a
+// definition read as having no kind.
+message ForeignPropertyDefinitions {
+  option (motif.extension.v1.message).component = 283;
+
+  // One definition per property key that holds numbers, keyed identically to
+  // `ForeignProperties.properties`. A definition describes only the key's
+  // numbers (`int_value` and `double_value`); other values under the same key
+  // are unaffected, and a key with no numbers has no entry. If a key's numbers
+  // are not all the same kind, leave `quantity` empty. An entry for a key that
+  // no longer holds any values is harmless.
+  map<string, ForeignPropertyDefinition> definitions = 1;
+
+  // The owning writer's version of the mapping that produced these
+  // definitions, so it can tell when a model needs a full republish. Readers
+  // ignore it.
+  uint32 mapping_version = 2;
+}
+
+// How to read the numbers stored under one foreign property key.
+message ForeignPropertyDefinition {
+  // Full name of the kind of quantity the numbers are, such as
+  // `motif.data.quantity.v1.Length`, resolved as
+  // `motif.extension.v1.FieldQuantity.type` is. Numbers are always in SI: the
+  // kind's canonical unit, or for a source unit with no kind yet, its SI unit.
+  // A writer that cannot convert a value to SI publishes it as text. Empty when
+  // the numbers have no kind; readers then assume no unit.
+  //
+  // The value must match the kind's full name exactly; there is no
+  // normalization.
+  string quantity = 1;
+
+  // The source's identifier for the property's type, verbatim and with its
+  // version, such as `autodesk.spec.aec.hvac:airFlow-2.0.0`. Record of where
+  // the value came from; never parsed. May be empty.
+  string source_type = 2;
+
+  // The source's identifier for the unit it displayed the property in,
+  // verbatim and with its version, such as
+  // `autodesk.unit.unit:cubicFeetPerMinute-1.0.1`. Record of where the value
+  // came from; never parsed. May be empty.
+  string source_unit = 3;
 }
 
 // A thumbnail representation for an entity.
