@@ -97,3 +97,60 @@ message TagTarget {
   // The annotated element. Required.
   motif.extension.v1.EntityReference target = 1 [(buf.validate.field).required = true];
 }
+
+// What a reference marker draws in its host view.
+enum ViewReferenceKind {
+  // Invalid or missing; runtime rejects on load.
+  VIEW_REFERENCE_KIND_UNSPECIFIED = 0;
+  // A boundary with a leader to a callout head.
+  VIEW_REFERENCE_KIND_CALLOUT = 1;
+  // A section line with section heads.
+  VIEW_REFERENCE_KIND_SECTION = 2;
+  // An elevation marker with one pointer.
+  VIEW_REFERENCE_KIND_ELEVATION = 3;
+}
+
+// Marks a view tag as a reference to a view that already exists, instead of
+// the tag that generates its view.
+//
+// The tag's TagTarget names the referenced view, and many references may name
+// the same view. Deleting a reference never deletes its target. The tag is a
+// Member of the view it is drawn in (its host view), not of the model.
+message ViewReference {
+  option (motif.extension.v1.message).component = 285;
+
+  // What the marker draws in its host view. Required.
+  ViewReferenceKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Short authored text shown beside the head, such as "SIM", "TYP" or "OPP".
+  // Unset shows no label.
+  optional string label = 2 [(buf.validate.field).string.max_len = 16];
+}
+
+// Geometry of a reference callout in its host view: a boundary around the
+// referenced area and a leader to the callout head, which moves independently
+// of the boundary.
+//
+// All coordinates are in the host view's projected 2D space, in model units,
+// like CropRegion. Sits beside ViewReference with kind
+// VIEW_REFERENCE_KIND_CALLOUT.
+message ReferenceCalloutShape {
+  option (motif.extension.v1.message).component = 286;
+
+  // Center of the boundary.
+  motif.data.geometry.v1.Point2 center = 1 [(buf.validate.field).required = true];
+  // Width and height of the boundary before rotation.
+  motif.data.geometry.v1.Size2 size = 2 [(buf.validate.field).required = true];
+  // Rotation of the boundary about its center, in radians, counterclockwise.
+  // Unset means 0.
+  optional double rotation = 3;
+  // Radius of the boundary's rounded corners. 0 draws square corners.
+  double corner_radius = 4 [(buf.validate.field).double.gte = 0];
+  // Position of the callout head.
+  motif.data.geometry.v1.Point2 head_position = 5 [(buf.validate.field).required = true];
+  // A bend point on the leader between the boundary and the head. Unset draws
+  // a straight leader.
+  motif.data.geometry.v1.Point2 leader_elbow = 6;
+}
