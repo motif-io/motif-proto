@@ -1,5 +1,9 @@
 syntax = "proto3";
 
+// Package motif.data.quantity.v1 defines kinds of quantity. Choose a kind
+// based on what the source property measures. Different kinds can share a
+// dimension and a canonical unit. For example, both Volume and SectionModulus
+// use cubic meters, so the unit alone cannot identify the kind.
 package motif.data.quantity.v1;
 
 import "motif/extension/v1/options.proto";
@@ -80,11 +84,18 @@ message SectionModulus {
   };
 }
 
-// A structural section's second moment of area or Saint-Venant torsion
-// constant, both in meters to the fourth power. For noncircular sections,
-// the torsion constant can differ from the polar second moment of area.
-// This kind excludes mass moments of inertia.
+// A structural section's second moment of area about an axis, including the
+// polar second moment of area. In meters to the fourth power.
 message SecondMomentOfArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 4}
+  };
+}
+
+// A structural section's Saint-Venant torsion constant, in meters to the
+// fourth power. For noncircular sections, it can differ from the polar
+// second moment of area.
+message TorsionConstant {
   option (motif.extension.v1.message).quantity = {
     dimension: {length: 4}
   };
@@ -181,10 +192,34 @@ message LinearForce {
   };
 }
 
-// A force per unit area: a fluid pressure, or a structural stress, strength or
-// modulus of elasticity. In pascals. Gauge or absolute as the source gives it;
-// writers do not add or remove atmospheric pressure.
+// A fluid pressure in pascals. Preserve the source's gauge or absolute
+// reference without adding or subtracting atmospheric pressure.
 message Pressure {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A force per unit area within a material, such as a normal or shear stress.
+// In pascals. Use this kind also for strength expressed as a limiting stress,
+// such as yield strength.
+message Stress {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A material's ratio of stress to strain in the linear elastic range,
+// such as Young's modulus. In pascals.
+message ModulusOfElasticity {
   option (motif.extension.v1.message).quantity = {
     dimension: {
       mass: 1
@@ -344,8 +379,8 @@ message HeatCapacityPerArea {
 
 // A layer's water vapor permeance, in kg/(Pa·s·m²). For a homogeneous layer,
 // divide the material's vapor permeability in kg/(Pa·s·m) by the layer's
-// thickness in meters. A source value in kg/(Pa·s·m²) is already permeance,
-// even if the source calls it permeability.
+// thickness in meters. If the source already accounts for layer thickness,
+// use the permeance directly even if the source calls it permeability.
 message VaporPermeance {
   option (motif.extension.v1.message).quantity = {
     dimension: {
