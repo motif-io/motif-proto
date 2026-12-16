@@ -168,3 +168,14 @@ message ReferenceSectionLine {
   // Whether the section looks to the left of the line instead of the right.
   bool flipped = 3;
 }
+
+// The head and pointer of an elevation reference marker, in the host view's
+// projected 2D model units. It is independent of the target view's camera.
+message ReferenceElevationMarker {
+  option (motif.extension.v1.message).component = 288;
+
+  // Center of the marker head.
+  motif.data.geometry.v1.Point2 position = 1 [(buf.validate.field).required = true];
+  // Direction the pointer looks, in radians, counterclockwise from +X.
+  double direction = 2;
+}
