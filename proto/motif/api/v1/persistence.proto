@@ -347,11 +347,6 @@ extend google.protobuf.EnumValueOptions {
 enum McpApp {
   // No recognized app. Omit the app field in this case.
   MCP_APP_UNSPECIFIED = 0;
-  // Codex (codex-mcp-client).
-  MCP_APP_CODEX = 1 [(reported_app) = {
-    client_name_uuids: ["4a2ecc2c-5ca3-593f-84b7-1e5645e6a024"]
-    display_name: "Codex"
-  }];
 }
 
 // Applies atomic entity changes for one model.
