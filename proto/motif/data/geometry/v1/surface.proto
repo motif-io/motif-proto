@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package motif.data.geometry.v1;
+
+import "buf/validate/validate.proto";
+import "motif/data/geometry/v1/geometry.proto";
+
+// <add>
+// A circular cylindrical surface in an orthonormal, right-handed source frame.
+// Parameter U is an angle in radians from the frame's X axis toward its Y axis,
+// where Y = Z cross X. Parameter V is distance along the frame's Z axis, in the
+// frame's distance units:
+// p(u, v) = origin + radius * (cos(u) * X + sin(u) * Y) + v * Z.
+// Domains describe parametric bounds; an embedding type retains finite trimmed
+// face membership, orientation and any independently certified axis or caps.
+message Cylinder {
+  // Source frame whose origin lies on the axis and whose Z axis follows it.
+  // Its X axis fixes the zero-angle direction; preserve it with the domains.
+  CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  // Positive finite radius in the embedding coordinate system's distance units.
+  double radius = 2 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // Valid angular extent in radians, unwrapped across a periodic seam.
+  Domain u_domain = 3;
+  // Valid axial extent in the frame's distance units.
+  Domain v_domain = 4;
+}
+// </add>

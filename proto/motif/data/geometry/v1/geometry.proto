@@ -281,21 +281,7 @@ message Box2d {
   double rotation = 3;
 }
 
-// <add>PLACEHOLDER: Shared source surface and curve primitives for review.
-// An infinite circular cylindrical supporting surface. Finite face membership,
-// orientation, axis extents and cap associations belong to its embedding type.
-message Cylinder {
-  // A point on the cylinder's axis, in the embedding coordinate system and units.
-  Point3 axis_origin = 1 [(buf.validate.field).required = true];
-  // Unit direction of the cylinder's axis in the embedding coordinate system.
-  UnitVector3 axis_direction = 2 [(buf.validate.field).required = true];
-  // Positive finite radius in the embedding coordinate system's distance units.
-  double radius = 3 [(buf.validate.field).double = {
-    gt: 0
-    finite: true
-  }];
-}
-
+// <add>
 // A circle or circular arc in three-dimensional space. The frame is orthonormal
 // and right-handed: y_axis = z_axis cross x_axis. At angle t in radians,
 // p(t) = origin + radius * (cos(t) * x_axis + sin(t) * y_axis).

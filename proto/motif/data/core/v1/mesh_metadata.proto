@@ -1,0 +1,231 @@
+syntax = "proto3";
+
+package motif.data.core.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+import "motif/data/geometry/v1/geometry.proto";
+import "motif/data/geometry/v1/surface.proto";
+import "motif/extension/v1/options.proto";
+
+// <add>
+// Source metadata supplied with a Mesh on the same logical owner and model
+// snapshot, by geometry generation or import. The provider certifies the pair;
+// this component does not change Mesh.data or its ordering.
+//
+// Publish a current pair or explicit unavailable at each visible source,
+// producer-binding or mesh change, including changes that leave mesh bytes
+// equal. A database transaction is insufficient if its stages are visible
+// separately. Generation failure or uncertain source attribution requires
+// unavailable; the prior Mesh may remain for rendering. A qualified
+// snapshot-preserving copy may retain both together. Other copies and
+// conversions must establish a current pair or publish unavailable.
+//
+// Absence is valid for legacy or unprovided metadata. Unavailable is a completed
+// result; component removal is reserved for owner lifecycle teardown. Available
+// is the provider's assertion, without a required content checksum.
+message MeshMetadata {
+  option (motif.extension.v1.message).component = 279;
+
+  // Required semantic format. Format 1 is defined here. Consumers that do not
+  // support a format disable acquisition from the entire component while
+  // preserving rendering.
+  optional uint32 format_version = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).uint32.gt = 0
+  ];
+
+  // Availability of the metadata for the current paired Mesh and source.
+  oneof state {
+    option (buf.validate.oneof).required = true;
+
+    // Provider-certified metadata for this owner and snapshot.
+    Available available = 2;
+    // Completed result without authoritative metadata for this owner.
+    google.protobuf.Empty unavailable = 3;
+  }
+
+  // Metadata certified against the paired Mesh.
+  message Available {
+    // Topology for distinct entries of Mesh.data. Missing entries and unassigned
+    // triangles provide no source-face capability. An empty Mesh permits none.
+    repeated GeometryTopology geometry_topologies = 1 [(buf.validate.field).cel = {
+      id: "mesh_metadata.geometry_indices_unique"
+      message: "geometry topology indices must be unique"
+      expression: "this.map(topology, topology.geometry_index).unique()"
+    }];
+  }
+}
+
+// Source-face membership and tessellated source-edge uses for one Mesh.data
+// entry. This is a mesh-paired topology description, not a general surface
+// interchange model. Unsupported analytical surfaces retain certified triangle
+// membership. Source-edge chains are independent of analytical curve support.
+//
+// Indices address only the paired Mesh and these tables, in mesh-local units
+// and coordinates. They are not platform references or durable identities
+// across regeneration or between placements. Providers validate bounds,
+// connectivity, unit frames and source correspondence without repairing data.
+message GeometryTopology {
+  // Zero-based Mesh.data index, following actual emitted-body ordering.
+  uint32 geometry_index = 1;
+
+  // Source faces; a face's identity is its zero-based row in this list.
+  repeated FaceRecord faces = 2;
+
+  // Source edges, each containing its tessellation uses and curve availability.
+  // An edge's identity is its zero-based row in this separate namespace.
+  repeated SourceEdgeRecord source_edges = 3;
+
+  // Finite source-face membership with optional analytical support.
+  message FaceRecord {
+    // Sorted, non-overlapping, positive-count runs of source-triangle ordinals.
+    // A face can have disjoint runs without reordering the mesh. A triangle may
+    // belong to at most one face in the entry. Providers check each range's
+    // overflow and bounds against the paired triangle stream.
+    repeated TriangleRange triangle_ranges = 1;
+
+    // Optional supporting surface. Member triangles define the finite trimmed
+    // face, preserving holes and disconnected patches. A supporting surface or
+    // rectangular parameter domain never fills holes or extends membership.
+    oneof surface {
+      // Planar support and this face's orientation.
+      PlaneFace plane = 2;
+      // Cylindrical support, orientation and certified axis spans.
+      CylinderFace cylinder = 3;
+    }
+  }
+
+  // A contiguous range in one geometry entry's source-triangle stream.
+  message TriangleRange {
+    // Zero-based ordinal of the first triangle.
+    uint32 first_triangle = 1;
+    // Positive number of consecutive triangles.
+    uint32 triangle_count = 2 [(buf.validate.field).uint32.gt = 0];
+  }
+
+  // Orientation relative to the supporting surface's normal.
+  enum NormalSense {
+    // No certified orientation; invalid when a supporting surface is supplied.
+    NORMAL_SENSE_UNSPECIFIED = 0;
+    // Face orientation agrees with the supporting normal.
+    NORMAL_SENSE_FORWARD = 1;
+    // Face orientation opposes the supporting normal.
+    NORMAL_SENSE_REVERSED = 2;
+  }
+
+  // Face orientation around a shared supporting plane.
+  message PlaneFace {
+    // Finite origin, orthonormal unit frame and finite increasing distance
+    // domains certified to bound the member triangles. Raw source UV domains
+    // must be converted when they use another parameterization.
+    motif.data.geometry.v1.Plane basis = 1 [(buf.validate.field).required = true];
+    // Face orientation relative to the plane normal.
+    NormalSense normal_sense = 2 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+  }
+
+  // Face orientation and certified axes on a shared cylindrical surface.
+  message CylinderFace {
+    // Supporting cylinder in the paired mesh's local coordinates and units.
+    motif.data.geometry.v1.Cylinder basis = 1 [(buf.validate.field).required = true];
+    // Face orientation relative to the cylinder's radial normal.
+    NormalSense normal_sense = 2 [
+      (buf.validate.field).enum.defined_only = true,
+      (buf.validate.field).enum.not_in = 0
+    ];
+    // Certified finite axis intervals. A surface domain alone does not certify
+    // an axis target, a cap association or a cap center.
+    repeated AxisSpan axis_spans = 3;
+  }
+
+  // A finite interval on the containing cylinder's axis.
+  message AxisSpan {
+    option (buf.validate.message).cel = {
+      id: "geometry_topology.axis_span_order"
+      message: "axis span lower must be less than upper"
+      expression: "this.lower < this.upper"
+    };
+
+    // Lower distance along the supporting cylinder's unit axis.
+    double lower = 1 [(buf.validate.field).double.finite = true];
+    // Upper distance in the same units, strictly greater than lower.
+    double upper = 2 [(buf.validate.field).double.finite = true];
+    // Certified side faces; includes the containing face to retain its identity.
+    repeated FaceRef side_faces = 3 [(buf.validate.field).repeated.min_items = 1];
+    // Optional confirmed cap at the lower endpoint.
+    CapAssociation lower_cap = 4;
+    // Optional confirmed cap at the upper endpoint.
+    CapAssociation upper_cap = 5;
+  }
+
+  // Source faces forming a cap, with an optional explicitly confirmed center.
+  message CapAssociation {
+    // Faces on the same paired owner and snapshot, certified against the tables.
+    repeated FaceRef faces = 1 [(buf.validate.field).repeated.min_items = 1];
+    // Only producer confirmation enables a center target. A span endpoint or
+    // triangle/face centroid does not imply one.
+    motif.data.geometry.v1.Point3 confirmed_center = 2;
+  }
+
+  // A face address local to this paired owner and snapshot.
+  message FaceRef {
+    // Zero-based Mesh.data entry containing the face table.
+    uint32 geometry_index = 1;
+    // Zero-based row in that entry's faces list.
+    uint32 face_id = 2;
+  }
+
+  // One source edge's tessellated uses and analytical curve availability.
+  message SourceEdgeRecord {
+    // Distinct connected traversal chains. Preserve every producer-certified
+    // use across seams and material partitions; do not weld by proximity.
+    repeated VertexChain chains = 1;
+
+    // Unsupported or invalid curves withhold only analytical curve support.
+    // Certified chains and faces remain usable independently.
+    oneof curve {
+      option (buf.validate.oneof).required = true;
+
+      // Supported curve basis and finite active edge trim.
+      SourceCurveDescriptor available = 2;
+      // Completed result without a usable analytical curve for this edge.
+      google.protobuf.Empty unavailable = 3;
+    }
+  }
+
+  // One connected tessellation chain belonging to its containing source edge.
+  message VertexChain {
+    // Indices into this geometry entry's decoded position table, before renderer
+    // conversion, in traversal order. Each consecutive pair is one segment.
+    // Repeat the first index at the end to close a loop. Use a separate chain
+    // for disconnected uses; no segment joins two chains. Preserve duplicated
+    // mesh vertices and repeated uses, and explicitly remap after conversion.
+    repeated uint32 vertex_indices = 1 [(buf.validate.field).repeated.min_items = 2];
+  }
+
+  // Shared analytical basis with the source edge's finite active trim.
+  message SourceCurveDescriptor {
+    // The primitive's domain is the active trim. Line3 uses distance along a
+    // unit direction; a non-unit source direction requires scaling both trim
+    // endpoints by its positive length. Circle and ellipse parameters are
+    // radians in the source frame. Nurbs3 retains its source knot basis.
+    // Periodic trims are unwrapped and cover at most one basis period.
+    // Missing or invalid domains withhold this analytical curve capability.
+    oneof basis {
+      option (buf.validate.oneof).required = true;
+
+      // Straight source edge with distance parameters.
+      motif.data.geometry.v1.Line3 line = 1;
+      // Circular source edge with angular parameters.
+      motif.data.geometry.v1.Circle3 circle = 2;
+      // Elliptical source edge with angular parameters.
+      motif.data.geometry.v1.Ellipse3 ellipse = 3;
+      // Rational B-spline source edge with its original knot basis.
+      motif.data.geometry.v1.Nurbs3 nurbs = 4;
+    }
+  }
+}
+// </add>
