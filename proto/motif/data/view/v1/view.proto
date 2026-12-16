@@ -335,17 +335,19 @@ message GridDisplayLevels {
       message: "each displayed level must occur only once"
       expression: "this.levels.map(level, level.entity_id).unique()"
     };
-    // An empty set hides grid traces in this view.
+    // An empty selection also hides all grids. Use none to express this explicitly.
     repeated motif.extension.v1.EntityReference levels = 1;
   }
 
-  // Show grids on all levels or only on the selected levels.
+  // Show grids on all levels, selected levels, or no levels.
   oneof display {
     option (buf.validate.oneof).required = true;
     // Include all levels, including levels added later.
     google.protobuf.Empty all = 1;
     // Include only the referenced levels.
     Selection selected = 2;
+    // Hide grids on every level in this view.
+    google.protobuf.Empty none = 3;
   }
 }
 
