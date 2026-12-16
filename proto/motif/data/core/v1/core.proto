@@ -255,7 +255,7 @@ message ForeignProperties {
 // describes. A new one may come in a later changeset, since numbers without a
 // definition read as having no kind.
 message ForeignPropertyDefinitions {
-  option (motif.extension.v1.message).component = 277;
+  option (motif.extension.v1.message).component = 283;
 
   // One definition per property key that holds numbers, keyed identically to
   // `ForeignProperties.properties`. A definition describes only the key's
