@@ -864,13 +864,13 @@ enum DimensionStyleUnitPolicy {
 // A dimension's look: label text, the linework, the sizes that position the
 // parts, and the units the value is displayed in.
 //
-// Every field is sparse: an unset field inherits the application default
-// rather than meaning "zero". That is why the scalars are `optional` instead
-// of using 0 as a sentinel — 0 is a legitimate authored value for every offset
-// and extension here, and has to stay distinguishable from "inherit".
+// A linked style governs the properties it supplies. Locally authored values
+// supply the remaining properties, and unset values inherit their defaults.
+// Optional scalars distinguish an authored zero offset or extension from an
+// unset value.
 //
-// Sizes are millimeters measured on the printed page, so a dimension holds its
-// printed size across view scales.
+// Text size, offsets, and extensions are in millimeters on the printed page.
+// Paper sizes stay constant across view scales.
 //
 // Authored values remain on the dimension when a style is assigned. Shared
 // style relationships are stored separately in DimensionStyleSource.
@@ -962,6 +962,16 @@ message DimensionStyle {
   DimensionStyleUnitPolicy unit_policy = 12;
   // The locally authored arrowhead at the dimension line end of the leader.
   ArrowheadStyleAsset leader_arrowhead = 13;
+  // The spot elevation marker diameter, in meters on paper.
+  // A linked dimension style's diameter takes precedence when set. If neither
+  // style supplies a diameter, the marker uses the application default.
+  optional float spot_elevation_marker_diameter = 14 [
+    (buf.validate.field).float = {
+      gt: 0
+      finite: true
+    },
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.PaperLength"}
+  ];
 }
 
 // Rich-text content + styling for a text annotation. Box geometry stays in

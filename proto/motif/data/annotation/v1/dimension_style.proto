@@ -75,6 +75,15 @@ message DimensionStyleAsset {
   // An unset shape inherits the placed dimension's local leader arrowhead
   // shape. If neither layer supplies a shape, the leader has no arrowhead.
   ArrowheadStyleAsset leader_arrowhead = 12;
+  // The spot elevation marker diameter, in meters on paper.
+  // Unset inherits the placed dimension's style.
+  optional float spot_elevation_marker_diameter = 13 [
+    (buf.validate.field).float = {
+      gt: 0
+      finite: true
+    },
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.PaperLength"}
+  ];
 }
 
 // The style relationships of a permanent dimension, stored beside Dimension
