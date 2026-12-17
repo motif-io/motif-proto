@@ -345,7 +345,9 @@ message GeneratedTextureRepresentation {
     auxiliary: {}
   };
 
-  // The archive containing indexed texture levels. Required.
+  // The TAR archive of KTX2 levels, smallest first. Its representation's
+  // "index" tag is a JSON array of width, height and inclusive start/end
+  // byte offsets for each level. Required.
   motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
 
   // The original raster used to generate the archive. Ignore the archive if
@@ -353,14 +355,16 @@ message GeneratedTextureRepresentation {
   motif.extension.v1.RepresentationReference original = 2 [(buf.validate.field).required = true];
 
   // The source data used for generation. At least one entry in source.data
-  // must reference Representation (component 4) via this_entity. Additional
-  // dependencies are allowed.
+  // must reference Representation (component 4) on the containing entity.
+  // Use this_entity or supply its explicit entity_id and the same model
+  // and version as source.model. Writers must check the explicit ID against
+  // the containing entity. Additional dependencies are allowed.
   motif.data.auxiliary.v1.Source source = 3 [
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
       id: "generated_texture_representation.source_representation_required"
       message: "source.data must reference Representation (component 4) on this entity"
-      expression: "this.data.exists(ref, has(ref.this_entity) && ref.component_id == 4)"
+      expression: "this.data.exists(ref, ref.component_id == 4 && (has(ref.this_entity) || (has(ref.entity_id) && has(this.model) && has(ref.model) && ref.model == this.model)))"
     }
   ];
 }
