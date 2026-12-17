@@ -392,8 +392,11 @@ message ChangesetWriteProvenance {
 
   // A workflow execution, including one launched from a conversation.
   message Workflow {
-    // Identifier of the workflow definition.
-    string workflow_id = 1 [(buf.validate.field).string.min_len = 1];
+    // Workflow definition ID, either a built-in name or a saved workflow's UUID string.
+    string workflow_id = 1 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }];
     // Execution UUID, preserved across retries and resumed steps.
     bytes run_id = 2 [(buf.validate.field).bytes.len = 16];
     // Public conversation UUID when the run belongs to a conversation.
@@ -463,8 +466,11 @@ message ChangesetProvenance {
 
   // A workflow execution, including one launched from a conversation.
   message Workflow {
-    // Identifier of the workflow definition.
-    string workflow_id = 1 [(buf.validate.field).string.min_len = 1];
+    // Workflow definition ID, either a built-in name or a saved workflow's UUID string.
+    string workflow_id = 1 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+    }];
     // Execution UUID, preserved across retries and resumed steps.
     bytes run_id = 2 [(buf.validate.field).bytes.len = 16];
     // Public conversation UUID when the run belongs to a conversation.
