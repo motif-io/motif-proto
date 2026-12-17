@@ -1,7 +1,7 @@
 syntax = "proto3";
 
 // Components specific to models and model-related feature sets: workplanes,
-// sketches, levels, walls, joins, rooms, orientation, and unit settings.
+// sketches, levels, grids, walls, joins, rooms, orientation, and unit settings.
 package motif.data.model.v1;
 
 import "buf/validate/validate.proto";
@@ -72,6 +72,63 @@ message Point3 {
 // A marker component identifying a level.
 message Level {
   option (motif.extension.v1.message).component = 13;
+}
+
+// A straight vertical grid plane. Its origin is placement.origin at model
+// elevation zero. U follows placement.x_axis in the model XY plane. V points
+// along model +Z. GridLineLabel supplies the label and DatumExtent sets the bounds.
+message GridLine {
+  option (motif.extension.v1.message).component = 279;
+
+  // Position and direction in plan. The grid plane's normal is U cross V.
+  // The direction's length must be within 1e-7 of 1. The validation rule
+  // compares squared lengths, so it squares both ends of that interval.
+  motif.data.geometry.v1.CoordinateSystem2 placement = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "grid_line.origin"
+      message: "the grid origin must be present and finite"
+      expression: "has(this.origin) && [this.origin.x, this.origin.y].all(v, !v.isNan() && !v.isInf())"
+    },
+    (buf.validate.field).cel = {
+      id: "grid_line.direction"
+      message: "the grid direction must have length 1 within 1e-7"
+      expression:
+        "has(this.x_axis) && "
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y >= (1.0 - 1e-7) * (1.0 - 1e-7) && "
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y <= (1.0 + 1e-7) * (1.0 + 1e-7)"
+    }
+  ];
+}
+
+// The label of a grid line, such as "A" or "1".
+message GridLineLabel {
+  option (motif.extension.v1.message).component = 280;
+
+  // The label text.
+  string label = 1;
+}
+
+// Rectangular bounds in meters along a datum's U and V axes. For a GridLine,
+// U measures distance along the line from its placement origin and V measures
+// elevation from model zero.
+message DatumExtent {
+  option (motif.extension.v1.message).component = 281;
+
+  // The rectangle center along U.
+  double center_u = 1 [(buf.validate.field).double.finite = true];
+  // The rectangle center along V.
+  double center_v = 2 [(buf.validate.field).double.finite = true];
+  // The full span along U.
+  double length_u = 3 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // The full span along V.
+  double length_v = 4 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
 }
 
 // An elevation that is always relative to a model's zero.

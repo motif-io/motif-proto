@@ -8,6 +8,7 @@ syntax = "proto3";
 // https://github.com/protocolbuffers/protobuf/blob/main/docs/options.md
 package motif.extension.v1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/descriptor.proto";
 import "google/protobuf/empty.proto";
 import "motif/extension/v1/quantity.proto";
@@ -23,6 +24,12 @@ extend google.protobuf.MessageOptions {
 extend google.protobuf.FieldOptions {
   // Motif options for this field.
   optional MotifFieldOptions field = 1309;
+}
+
+// Motif enum value options.
+extend google.protobuf.EnumValueOptions {
+  // Motif options for this enum value.
+  optional MotifEnumValueOptions enum_value = 1309;
 }
 
 // Motif options applied to a message, via `option (motif.extension.v1.message)`.
@@ -52,4 +59,26 @@ message MotifFieldOptions {
 
   // Names the quantity kind a field holds. See `FieldQuantity`.
   FieldQuantity quantity = 2;
+}
+
+// Motif options applied to an enum value via `(motif.extension.v1.enum_value)`.
+message MotifEnumValueOptions {
+  // Name aliases and label for a nonzero McpApp value.
+  ReportedApp reported_app = 1;
+}
+
+// Associates exact MCP client names with a public app label.
+message ReportedApp {
+  // UUIDv5 of each exact UTF-8 clientInfo.name in the fixed namespace
+  // 7ea84f11-8f67-586f-ae32-572242a9a5c6. Each UUID must identify only one app.
+  repeated string client_name_uuids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+
+  // Display label for the app.
+  string display_name = 2 [(buf.validate.field).string.min_len = 1];
 }
