@@ -25,6 +25,11 @@ description = "Fail if a component type uses an ID reserved for types developed 
 dir = "{{ config_root }}"
 run = "buf build -o -#format=json | jq -r -f tools/check-reserved-component-ids.jq"
 
+[tasks.check-mcp-apps]
+description = "Validate MCP app labels and unique client name UUIDs"
+dir = "{{ config_root }}"
+run = "buf build -o -#format=json | jq -er -f tools/check-mcp-apps.jq"
+
 [tasks.lint]
 description = "Run all linting checks locally (CI uses bufbuild/buf-action)"
 run = [
@@ -34,4 +39,5 @@ run = [
   "taplo fmt --check",
   "mise run check-id-gaps",
   "mise run check-reserved-ids",
+  "mise run check-mcp-apps",
 ]

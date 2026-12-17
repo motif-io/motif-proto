@@ -24,7 +24,7 @@ import "motif/extension/v1/options.proto";
 // result; component removal is reserved for owner lifecycle teardown. Available
 // is the provider's assertion, without a required content checksum.
 message MeshMetadata {
-  option (motif.extension.v1.message).component = 279;
+  option (motif.extension.v1.message).component = 284;
 
   // Required semantic format. Format 1 is defined here. Consumers that do not
   // support a format disable acquisition from the entire component while
