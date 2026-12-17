@@ -6,6 +6,7 @@ package motif.events.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "motif/api/v1/persistence.proto";
 import "motif/data/external/v1/categories.proto";
 
 // =============================================================================
@@ -694,7 +695,8 @@ message ProjectRenamed {
 
 // Semantic history enrichment with typed operation metadata and source
 // classifications for one committed model version. Processing failures do not
-// publish this event.
+// publish this event. A result may span multiple events. Each chunk carries
+// the same model, version, operation, author and recorded provenance.
 message HistoryEnrichmentFinished {
   // Ordinary write operation. Ex: ApplyChangeset, ApplyChangesetStream.
   message Standard {}
@@ -827,6 +829,12 @@ message HistoryEnrichmentFinished {
   // One CLIENT summary, followed by DERIVED exactly when the version has
   // derived changes.
   repeated StageSummary stage_summaries = 5 [(buf.validate.field).repeated.max_items = 2];
+
+  // Authenticated author UUID of this version. Older events may omit it.
+  optional bytes author_id = 6 [(buf.validate.field).bytes.len = 16];
+
+  // Recorded origin, when supplied, for both standard and client_revert.
+  motif.api.v1.ChangesetProvenance provenance = 7;
 }
 
 // A milestone in the model was created, changed or removed, recording a new

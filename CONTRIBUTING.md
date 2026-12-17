@@ -420,14 +420,16 @@ Format first, then lint before you push:
 
 ```sh
 mise run format   # buf format -w + taplo fmt
-mise run lint     # buf format check, buf lint, buf breaking, taplo check, component ID checks
+mise run lint     # buf format check, buf lint, buf breaking, taplo check, ID and alias checks
 ```
 
 `mise run lint` covers everything the pull request checks do:
 [Buf CI](.github/workflows/buf.yaml) (build, lint, format, and breaking-change
 detection, which also publishes the module to the Buf Schema Registry on merge
-to `main`) and the [component ID](.github/workflows/component-ids.yaml) gap
-and reserved-ID checks. Because `buf breaking` compares against your local `origin/main` ref,
+to `main`) and the [component ID and MCP app checks](.github/workflows/component-ids.yaml).
+`mise run check-mcp-apps` checks that every named `McpApp` has a display label
+and that each client name UUID maps to exactly one app.
+Because `buf breaking` compares against your local `origin/main` ref,
 fetch before you trust the result.
 
 Other tasks: `mise run next-id`, `mise run check-id-gaps` and
