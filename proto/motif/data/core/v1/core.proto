@@ -360,8 +360,10 @@ message GeneratedTextureRepresentation {
   // The source data used for generation. At least one entry in source.data
   // must reference Representation (component 4) on the containing entity.
   // Use this_entity or supply its explicit entity_id and the same model
-  // and version as source.model. Writers must check the explicit ID against
-  // the containing entity. Additional dependencies are allowed.
+  // and version as source.model. For an explicit reference, writers must
+  // verify that entity_id matches the containing entity's ID and that
+  // model.model_id matches the containing model's ID.
+  // Additional dependencies are allowed.
   motif.data.auxiliary.v1.Source source = 3 [
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
