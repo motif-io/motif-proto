@@ -346,8 +346,11 @@ message GeneratedTextureRepresentation {
   };
 
   // The TAR archive of KTX2 levels, smallest first. Its representation's
-  // "index" tag is a JSON array of width, height and inclusive start/end
-  // byte offsets for each level. Required.
+  // "index" tag is a JSON array with one object per level, for example:
+  // [{"width":128,"height":96,"start":512,"end":10007}]
+  // Width and height are in pixels. The inclusive start and end offsets
+  // count from byte zero of the TAR archive and cover only the KTX2 payload,
+  // excluding the TAR header and padding. Required.
   motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
 
   // The original raster used to generate the archive. Ignore the archive if
