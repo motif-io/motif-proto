@@ -74,13 +74,15 @@ message Level {
   option (motif.extension.v1.message).component = 13;
 }
 
-// A straight vertical grid plane. Its origin is the placement origin at model
-// elevation zero. U follows placement.x_axis in the model XY plane and V points
-// along model +Z. GridLineLabel supplies the label and DatumExtent the bounds.
+// A straight vertical grid plane. Its origin is placement.origin at model
+// elevation zero. U follows placement.x_axis in the model XY plane. V points
+// along model +Z. GridLineLabel supplies the label and DatumExtent sets the bounds.
 message GridLine {
   option (motif.extension.v1.message).component = 279;
 
   // Position and direction in plan. The grid plane's normal is U cross V.
+  // The direction's length must be within 1e-7 of 1. The validation rule
+  // compares squared lengths, so it squares both ends of that interval.
   motif.data.geometry.v1.CoordinateSystem2 placement = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
@@ -90,11 +92,11 @@ message GridLine {
     },
     (buf.validate.field).cel = {
       id: "grid_line.direction"
-      message: "the grid direction must be a unit vector"
+      message: "the grid direction must have length 1 within 1e-7"
       expression:
         "has(this.x_axis) && "
-        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y >= 0.999999 && "
-        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y <= 1.000001"
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y >= (1.0 - 1e-7) * (1.0 - 1e-7) && "
+        "this.x_axis.x * this.x_axis.x + this.x_axis.y * this.x_axis.y <= (1.0 + 1e-7) * (1.0 + 1e-7)"
     }
   ];
 }
@@ -107,8 +109,9 @@ message GridLineLabel {
   string label = 1;
 }
 
-// Rectangular bounds in meters. A grid uses the U and V axes defined by
-// GridLine. A reference plane uses the local X and Y axes of its CoordinateSystem3.
+// Rectangular bounds in meters along a datum's U and V axes. For a GridLine,
+// U measures distance along the line from its placement origin and V measures
+// elevation from model zero.
 message DatumExtent {
   option (motif.extension.v1.message).component = 281;
 
