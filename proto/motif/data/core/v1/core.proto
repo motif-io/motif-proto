@@ -337,6 +337,49 @@ message GeneratedThumbnailRepresentation {
   ];
 }
 
+// A regenerable texture archive derived from the raster on this entity.
+// The original representation remains authoritative for export and editing.
+message GeneratedTextureRepresentation {
+  option (motif.extension.v1.message) = {
+    component: 284
+    auxiliary: {}
+  };
+
+  // The TAR archive of KTX2 levels, smallest first. Its representation's
+  // "index" tag is a JSON array with one object per level, for example:
+  // [{"width":128,"height":96,"start":512,"end":10007}]
+  // Width and height are in pixels. The inclusive start and end offsets
+  // count from byte zero of the TAR archive and cover only the KTX2 payload,
+  // excluding the TAR header and padding. Required.
+  motif.extension.v1.RepresentationReference id = 1 [(buf.validate.field).required = true];
+
+  // The original raster used to generate the archive. Ignore the archive if
+  // this no longer matches the entity's Representation. Required.
+  motif.extension.v1.RepresentationReference original = 2 [(buf.validate.field).required = true];
+
+  // The source data used for generation. At least one entry in source.data
+  // must reference the containing entity's entire Representation (component 4)
+  // or its id field (field 1) without a subscript.
+  // Use this_entity or supply its explicit entity_id and the same model
+  // and version as source.model. For an explicit reference, writers must
+  // verify that entity_id matches the containing entity's ID and that
+  // model.model_id matches the containing model's ID.
+  // Additional dependencies are allowed.
+  motif.data.auxiliary.v1.Source source = 3 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "generated_texture_representation.source_representation_required"
+      message: "source.data must reference this entity's Representation or its id field"
+      expression:
+        "this.data.exists(ref, ref.component_id == 4 && "
+        "(has(ref.this_entity) || (has(ref.entity_id) && has(this.model) && has(ref.model) && ref.model == this.model)) && "
+        "(!has(ref.path) || (ref.path.segments.size() == 1 && "
+        "ref.path.segments.all(seg, seg.field == 1u && !has(seg.index) && !has(seg.bool_key) && "
+        "!has(seg.int_key) && !has(seg.uint_key) && !has(seg.string_key)))))"
+    }
+  ];
+}
+
 // How a type's values relate to the entity it is bound to.
 enum BindingMode {
   // Unspecified binding mode.
