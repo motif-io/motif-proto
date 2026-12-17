@@ -20,13 +20,17 @@ message GridSystem {
 
 // One vertical grid-line plane; its sketch host is the `CoordinateSystem3`
 // component on the same entity.
+// Deprecated: use motif.data.model.v1.GridLine for new data.
 message GridLine {
   option (motif.extension.v1.message).component = 22;
+  option deprecated = true;
 }
 
 // A display label for a grid line (e.g. "A", "1").
+// Deprecated: use motif.data.model.v1.GridLineLabel for new data.
 message GridLineLabel {
   option (motif.extension.v1.message).component = 30;
+  option deprecated = true;
 
   // The label text.
   string label = 1;
@@ -34,8 +38,10 @@ message GridLineLabel {
 
 // A grid line or reference plane's rectangular extent in its CoordinateSystem3
 // local XY plane. Centres and full spans in meters
+// Deprecated: use motif.data.model.v1.DatumExtent for new data.
 message DatumExtent {
   option (motif.extension.v1.message).component = 237;
+  option deprecated = true;
 
   // The rectangle centre along the local X axis.
   double center_u = 1 [(buf.validate.field).double.finite = true];
