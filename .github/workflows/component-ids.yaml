@@ -1,4 +1,4 @@
-# Checks on Motif component type IDs (see CONTRIBUTING.md "Choosing a Component ID").
+# Checks on Motif component type IDs and MCP app aliases.
 #
 # Gaps in component ID allocations make it difficult to choose new IDs based
 # on the maximum allocated value without wasting IDs in the ID space. The gap
@@ -25,3 +25,4 @@ jobs:
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       - run: mise run check-id-gaps
       - run: mise run check-reserved-ids
+      - run: mise run check-mcp-apps

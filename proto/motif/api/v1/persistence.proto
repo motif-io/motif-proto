@@ -3,10 +3,10 @@ syntax = "proto3";
 package motif.api.v1;
 
 import "buf/validate/validate.proto";
-import "google/protobuf/descriptor.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "motif/data/external/v1/categories.proto";
+import "motif/extension/v1/options.proto";
 
 // The persistence service stores model state and changeset history.
 //
@@ -318,33 +318,16 @@ message QueryRequest {
   repeated bytes where_entity_ids = 6;
 }
 
-// Associates exact MCP client names with a public app label.
-message ReportedApp {
-  // UUIDv5 of each exact UTF-8 clientInfo.name in the fixed namespace
-  // 7ea84f11-8f67-586f-ae32-572242a9a5c6. Each UUID must identify only one app.
-  repeated string client_name_uuids = 1 [(buf.validate.field).repeated = {
-    min_items: 1
-    unique: true
-    items: {
-      string: {uuid: true}
-    }
-  }];
-
-  // Display label for the app.
-  string display_name = 2 [(buf.validate.field).string.min_len = 1];
-}
-
-// Metadata for supported MCP apps.
-extend google.protobuf.EnumValueOptions {
-  // Name aliases and label for a nonzero McpApp value.
-  optional ReportedApp reported_app = 1309;
-}
-
 // Apps recognized from self-reported MCP client names. These labels do not
 // verify client identity. Clients should fall back to MCP for unknown values.
 enum McpApp {
   // No recognized app. Omit the app field in this case.
   MCP_APP_UNSPECIFIED = 0;
+  // Codex (codex-mcp-client).
+  MCP_APP_CODEX = 1 [(motif.extension.v1.enum_value).reported_app = {
+    client_name_uuids: ["4a2ecc2c-5ca3-593f-84b7-1e5645e6a024"]
+    display_name: "Codex"
+  }];
 }
 
 // Origin declared by the writer, independent of the authenticated author.
