@@ -358,7 +358,8 @@ message GeneratedTextureRepresentation {
   motif.extension.v1.RepresentationReference original = 2 [(buf.validate.field).required = true];
 
   // The source data used for generation. At least one entry in source.data
-  // must reference Representation (component 4) on the containing entity.
+  // must reference the containing entity's entire Representation (component 4)
+  // or its id field (field 1) without a subscript.
   // Use this_entity or supply its explicit entity_id and the same model
   // and version as source.model. For an explicit reference, writers must
   // verify that entity_id matches the containing entity's ID and that
@@ -368,8 +369,13 @@ message GeneratedTextureRepresentation {
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
       id: "generated_texture_representation.source_representation_required"
-      message: "source.data must reference Representation (component 4) on this entity"
-      expression: "this.data.exists(ref, ref.component_id == 4 && (has(ref.this_entity) || (has(ref.entity_id) && has(this.model) && has(ref.model) && ref.model == this.model)))"
+      message: "source.data must reference this entity's Representation or its id field"
+      expression:
+        "this.data.exists(ref, ref.component_id == 4 && "
+        "(has(ref.this_entity) || (has(ref.entity_id) && has(this.model) && has(ref.model) && ref.model == this.model)) && "
+        "(!has(ref.path) || (ref.path.segments.size() == 1 && "
+        "ref.path.segments.all(seg, seg.field == 1u && !has(seg.index) && !has(seg.bool_key) && "
+        "!has(seg.int_key) && !has(seg.uint_key) && !has(seg.string_key)))))"
     }
   ];
 }
