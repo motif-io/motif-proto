@@ -24,7 +24,10 @@ import "motif/extension/v1/options.proto";
 // result; component removal is reserved for owner lifecycle teardown. Available
 // is the provider's assertion, without a required content checksum.
 message MeshMetadata {
-  option (motif.extension.v1.message).component = 284;
+  // <remove>option (motif.extension.v1.message).component = 284;</remove>
+  // <add>
+  option (motif.extension.v1.message).component = 286;
+  // </add>
 
   // Required semantic format. Format 1 is defined here. Consumers that do not
   // support a format disable acquisition from the entire component while
@@ -210,8 +213,10 @@ message GeometryTopology {
     // The primitive's domain is the active trim. Line3 uses distance along a
     // unit direction; a non-unit source direction requires scaling both trim
     // endpoints by its positive length. Circle and ellipse parameters are
-    // radians in the source frame. Nurbs3 retains its source knot basis.
-    // Periodic trims are unwrapped and cover at most one basis period.
+    // <remove>radians in the source frame. Nurbs3 retains its source knot basis.
+    // Periodic trims are unwrapped and cover at most one basis period.</remove>
+    // <add>radians in the source frame. The NURBS wrapper separates the complete
+    // basis from its active source-edge trim and periodic interpretation.</add>
     // Missing or invalid domains withhold this analytical curve capability.
     oneof basis {
       option (buf.validate.oneof).required = true;
@@ -222,8 +227,34 @@ message GeometryTopology {
       motif.data.geometry.v1.Circle3 circle = 2;
       // Elliptical source edge with angular parameters.
       motif.data.geometry.v1.Ellipse3 ellipse = 3;
-      // Rational B-spline source edge with its original knot basis.
-      motif.data.geometry.v1.Nurbs3 nurbs = 4;
+      // <remove>Rational B-spline source edge with its original knot basis.
+      // motif.data.geometry.v1.Nurbs3 nurbs = 4;</remove>
+      // <add>Rational B-spline source edge with a separate trim and periodicity.
+      SourceNurbsCurve nurbs = 4;
+      // </add>
     }
   }
+
+  // <add>
+  // A complete NURBS basis and its finite source-edge trim. The basis domain
+  // field is omitted: its natural interval [knots[order-1],
+  // knots[len(knots)-order]] supplies the basis bounds. Keep the source
+  // parameter origin, knot multiplicities and rational weights.
+  //
+  // Periodic bases use the full knot vector and corresponding periodic
+  // control-point and weight extension. A cyclic source representation must
+  // be extended without clamping, refitting or changing its parameterization.
+  // The natural interval is one period. Providers certify periodic continuity;
+  // coincident endpoints alone do not establish periodicity.
+  message SourceNurbsCurve {
+    // Complete basis in mesh-local coordinates and units; omit basis.domain.
+    motif.data.geometry.v1.Nurbs3 basis = 1 [(buf.validate.field).required = true];
+    // Finite increasing source-edge trim. For a non-periodic basis, it lies in
+    // the natural interval. For a periodic basis, it is unwrapped, may cross
+    // that interval's boundary, and covers at most one period.
+    motif.data.geometry.v1.Domain domain = 2 [(buf.validate.field).required = true];
+    // Whether the source basis is periodic over its complete natural interval.
+    bool periodic = 3;
+  }
+  // </add>
 }
