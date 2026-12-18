@@ -2588,3 +2588,34 @@ message SpaceAreaRepresentation {
 message SpaceVolumeRepresentation {
   option (motif.extension.v1.message).component = 222;
 }
+
+// Tessellates source geometry into a Mesh and matching MeshMetadata. Both
+// outputs address whole components on the same evaluated entity.
+message TessellateShapeWithMetadataBehavior {
+  option (motif.extension.v1.message).component = 285;
+
+  // Source Shape to tessellate on the evaluated entity.
+  motif.extension.v1.DataReference shape = 1 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.model.v1.Shape"
+    }
+  ];
+  // Whole Mesh component receiving the tessellated geometry.
+  motif.extension.v1.DataReference output = 2 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.core.v1.Mesh"
+    }
+  ];
+  // Whole MeshMetadata component published coherently with the output Mesh.
+  motif.extension.v1.DataReference metadata_output = 3 [
+    (buf.validate.field).required = true,
+    (motif.extension.v1.field).data_reference_expected_type = {
+      kind: TYPE_MESSAGE
+      type_name: "motif.data.core.v1.MeshMetadata"
+    }
+  ];
+}
