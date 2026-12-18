@@ -30,6 +30,26 @@ description = "Validate MCP app labels and unique client name UUIDs"
 dir = "{{ config_root }}"
 run = "buf build -o -#format=json | jq -er -f tools/check-mcp-apps.jq"
 
+[tasks.schema-commit]
+description = "Print the BSR commit ID buf.build/motif/platform's main label points to"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+commit="$(buf registry module commit resolve buf.build/motif/platform:main --format json | jq -r .commit)"
+[[ "$commit" =~ ^[0-9a-f]{32}$ ]] || { echo "could not resolve buf.build/motif/platform:main (got '$commit')" >&2; exit 1; }
+printf '%s\n' "$commit"
+"""
+
+[tasks.schema-build]
+description = "Build BSR commit $SCHEMA_COMMIT of buf.build/motif/platform as a FileDescriptorSet at platform.binpb, the object published to S3"
+dir = "{{ config_root }}"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+: "${SCHEMA_COMMIT:?set SCHEMA_COMMIT to a BSR commit ID, e.g. from mise run schema-commit}"
+buf build "buf.build/motif/platform:$SCHEMA_COMMIT" --as-file-descriptor-set -o platform.binpb
+"""
+
 [tasks.lint]
 description = "Run all linting checks locally (CI uses bufbuild/buf-action)"
 run = [
