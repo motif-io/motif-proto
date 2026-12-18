@@ -217,7 +217,7 @@ protobuf scalar kind or a registered message name, plus cardinality:
 | `CARDINALITY_REPEATED` | MANY | Zero or more |
 
 For a message, set `kind` to `TYPE_MESSAGE` and `type_name` to the exact fully
-qualified name, such as `motif.operations.values.v1.NamedValues`, without a
+qualified name, such as `motif.operations.components.v1.ComponentGroup`, without a
 leading dot. A scalar uses its protobuf kind and leaves `type_name` empty.
 Standalone enum, group, and unknown kinds are invalid slot types; messages may
 contain enum fields.
