@@ -1,5 +1,9 @@
 syntax = "proto3";
 
+// Package motif.data.quantity.v1 defines kinds of quantity. Choose a kind
+// based on what the source property measures. Different kinds can share a
+// dimension and a canonical unit. For example, both Volume and SectionModulus
+// use cubic meters, so the unit alone cannot identify the kind.
 package motif.data.quantity.v1;
 
 import "motif/extension/v1/options.proto";
@@ -37,5 +41,384 @@ message Angle {
 message Ratio {
   option (motif.extension.v1.message).quantity = {
     dimension: {}
+  };
+}
+
+// A slope as an angle from horizontal, such as a pipe or roof slope. In
+// radians: a rise over run of 2% is atan(0.02). Distinct from `Angle`.
+message Slope {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {angle: 1}
+  };
+}
+
+// The absolute roughness of a duct or pipe's inner surface, as used for
+// friction loss. In meters. Distinct from `Length`.
+message AbsoluteRoughness {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 1}
+  };
+}
+
+// An area per unit length, such as reinforcement area per meter of wall or a
+// beam's surface area per meter. In square meters per meter. Distinct from
+// `Length`.
+message AreaPerLength {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 1}
+  };
+}
+
+// A volume, such as a room or tank volume. In cubic meters.
+message Volume {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 3}
+  };
+}
+
+// A structural section's section modulus, elastic, plastic or torsional. In
+// cubic meters. Distinct from `Volume`.
+message SectionModulus {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 3}
+  };
+}
+
+// A structural section's second moment of area about an axis, including the
+// polar second moment of area. In meters to the fourth power.
+message SecondMomentOfArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 4}
+  };
+}
+
+// A structural section's Saint-Venant torsion constant, in meters to the
+// fourth power. For noncircular sections, it can differ from the polar
+// second moment of area.
+message TorsionConstant {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 4}
+  };
+}
+
+// A structural section's warping constant. In meters to the sixth power.
+message WarpingConstant {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {length: 6}
+  };
+}
+
+// A velocity's magnitude, such as duct air velocity. In meters per second.
+message Velocity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 1
+      time: -1
+    }
+  };
+}
+
+// A volume flow rate per unit area, such as supply air per floor area or a
+// sprinkler design density. In cubic meters per second per square meter.
+// Distinct from `Velocity`.
+message VolumeFlowRatePerArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 1
+      time: -1
+    }
+  };
+}
+
+// A volume per unit time, such as duct air flow or pipe water flow. In cubic
+// meters per second.
+message VolumeFlowRate {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 3
+      time: -1
+    }
+  };
+}
+
+// A mass, such as a fixture's mass. In kilograms.
+message Mass {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {mass: 1}
+  };
+}
+
+// A mass per unit volume, such as a material or fluid density. In kilograms
+// per cubic meter.
+message MassDensity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -3
+    }
+  };
+}
+
+// A mass per unit area, such as a slab's mass per square meter. In kilograms
+// per square meter.
+message MassPerArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -2
+    }
+  };
+}
+
+// A force, such as a structural point load. In newtons.
+message Force {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 1
+      time: -2
+    }
+  };
+}
+
+// A force per unit length, such as a line load or a member's weight per unit
+// length. In newtons per meter. A force, not a mass per length (kg/m).
+message LinearForce {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      time: -2
+    }
+  };
+}
+
+// A fluid pressure in pascals. Preserve the source's gauge or absolute
+// reference without adding or subtracting atmospheric pressure.
+message Pressure {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A force per unit area within a material, such as a normal or shear stress.
+// In pascals. Use this kind also for strength expressed as a limiting stress,
+// such as yield strength.
+message Stress {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A material's ratio of stress to strain in the linear elastic range,
+// such as Young's modulus. In pascals.
+message ModulusOfElasticity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -2
+    }
+  };
+}
+
+// A pressure drop per unit length, such as duct or pipe friction. In pascals
+// per meter.
+message PressureGradient {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -2
+      time: -2
+    }
+  };
+}
+
+// A weight per unit volume, such as a material's unit weight. In newtons per
+// cubic meter. Distinct from `PressureGradient`.
+message SpecificWeight {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -2
+      time: -2
+    }
+  };
+}
+
+// A fluid's dynamic viscosity. In pascal-seconds.
+message DynamicViscosity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: -1
+      time: -1
+    }
+  };
+}
+
+// Active (real) power, such as an electrical load or a heating or cooling
+// capacity. In watts. Distinct from `ApparentPower`.
+message Power {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 2
+      time: -3
+    }
+  };
+}
+
+// An electrical load's apparent power. In volt-amperes. Distinct from
+// `Power`, even when a source labels the unit watts.
+message ApparentPower {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 2
+      time: -3
+    }
+  };
+}
+
+// A power per unit floor area, such as a lighting power density or a cooling
+// load per area. In watts per square meter.
+message PowerPerArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      time: -3
+    }
+  };
+}
+
+// An absolute temperature, such as a set point or a fluid temperature. In
+// kelvins.
+message Temperature {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {temperature: 1}
+  };
+}
+
+// A material's change in length per unit length per kelvin of temperature
+// change. In reciprocal kelvins (1/K), the same as per degree Celsius.
+message LinearExpansionCoefficient {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {temperature: -1}
+  };
+}
+
+// A construction's thermal transmittance (U-value). In watts per square meter
+// kelvin, the same as per degree Celsius.
+message ThermalTransmittance {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      time: -3
+      temperature: -1
+    }
+  };
+}
+
+// A material's thermal conductivity. In watts per meter kelvin, the same as
+// per degree Celsius.
+message ThermalConductivity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 1
+      time: -3
+      temperature: -1
+    }
+  };
+}
+
+// A construction's area-specific thermal resistance (R-value), in m²·K/W.
+// For temperature differences, m²·°C/W is equivalent. A whole element's
+// thermal resistance in K/W is a separate quantity.
+message ThermalResistance {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: -1
+      time: 3
+      temperature: 1
+    }
+  };
+}
+
+// A material's specific heat capacity. In joules per kilogram kelvin, the
+// same as per degree Celsius.
+message SpecificHeatCapacity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: 2
+      time: -2
+      temperature: -1
+    }
+  };
+}
+
+// A construction's heat capacity per unit area. In joules per square meter
+// kelvin, the same as per degree Celsius.
+message HeatCapacityPerArea {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      time: -2
+      temperature: -1
+    }
+  };
+}
+
+// A layer's water vapor permeance, in kg/(Pa·s·m²). For a homogeneous layer,
+// divide the material's vapor permeability in kg/(Pa·s·m) by the layer's
+// thickness in meters. If the source already accounts for layer thickness,
+// use the permeance directly even if the source calls it permeability.
+message VaporPermeance {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      length: -1
+      time: 1
+    }
+  };
+}
+
+// An electric current, such as a circuit's rated current. In amperes, RMS for
+// alternating current.
+message ElectricCurrent {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {current: 1}
+  };
+}
+
+// A voltage (electric potential difference), such as a circuit's voltage. In
+// volts, RMS for alternating current.
+message Voltage {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 2
+      time: -3
+      current: -1
+    }
+  };
+}
+
+// A material's electrical resistivity. In ohm-meters.
+message ElectricResistivity {
+  option (motif.extension.v1.message).quantity = {
+    dimension: {
+      mass: 1
+      length: 3
+      time: -3
+      current: -2
+    }
   };
 }
