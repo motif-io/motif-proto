@@ -21,12 +21,16 @@ import "motif/extension/v1/options.proto";
 //   range reserved for model-defined types, 2147473648 through 2147483647
 //   (the top 10,000 int32 values), which platform component types never use.
 // - Own files only. The set may import any platform file, such as
-//   `motif/extension/v1/options.proto`, but must not include one, edited or
-//   not: every file the platform defines is read from the platform, and a model
-//   cannot change it. Build the set with imports excluded, e.g. with
-//   `buf build --exclude-imports`. A model type that needs a variation of a
-//   platform message defines its own copy of that message, in the model's own
-//   package, and changes the copy.
+//   `motif/extension/v1/options.proto`, which is read from the platform. It may
+//   include an unchanged copy of a platform file, but not a changed one: a
+//   model cannot change a platform file. Build the set with imports excluded,
+//   e.g. with `buf build --exclude-imports`. A file the model's types import
+//   that the platform does not define, such as a helper type from elsewhere,
+//   must be in the set. If the platform later defines that file too, the
+//   platform's copy is used, and the model loads only if that leaves its types
+//   unchanged. A model type that needs a variation of a platform message, or a
+//   helper type, can avoid this by defining its own copy of that message in the
+//   model's own package.
 // - Packages. A model's files may use any package, but its version should
 //   comply with buf's PACKAGE_VERSION_SUFFIX lint rule
 //   (https://buf.build/docs/lint/rules/#package_version_suffix). A type meant
