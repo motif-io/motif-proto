@@ -8,16 +8,13 @@
 # any bucket a publish missed.
 #
 # AWS access uses GitHub OIDC, with no stored AWS keys. The job requests an
-# identity token and exchanges it for short-lived credentials on a role in each
-# account. Those roles trust only tokens for jobs in the bsr-publish
-# environment, which is restricted to main, so pull request and fork runs
-# can't assume them.
+# identity token and exchanges it for short-lived credentials on the publisher
+# role. That role trusts only tokens for jobs in the bsr-publish environment,
+# which is restricted to main, so pull request and fork runs can't assume it.
 #
 # Configuration lives on the bsr-publish environment:
-#   - secrets DEV_SCHEMA_ROLE_ARN and PROD_SCHEMA_ROLE_ARN: the publisher roles.
-#   - secrets DEV_SCHEMA_S3_BUCKETS and PROD_SCHEMA_S3_BUCKETS: comma-separated
-#     region:bucket pairs. Prod is skipped while PROD_SCHEMA_S3_BUCKETS is
-#     unset.
+#   - secret SCHEMA_ROLE_ARN: the publisher role.
+#   - secret SCHEMA_S3_BUCKETS: comma-separated region:bucket pairs.
 #   - variable SCHEMA_S3_KEY: the object key.
 name: Schema S3
 
@@ -59,7 +56,6 @@ jobs:
         run: echo "commit=$(mise run schema-commit)" >> "$GITHUB_OUTPUT"
 
       - name: Build the schema
-        id: build
         env:
           BUF_TOKEN: ${{ secrets.BUF_TOKEN }}
           SCHEMA_COMMIT: ${{ steps.schema.outputs.commit }}
@@ -69,40 +65,12 @@ jobs:
         with:
           aws-region: us-east-2
           mask-aws-account-id: true
-          role-to-assume: ${{ secrets.DEV_SCHEMA_ROLE_ARN }}
+          role-to-assume: ${{ secrets.SCHEMA_ROLE_ARN }}
           role-session-name: motif-proto-schema-s3
 
-      - name: Publish to dev
+      - name: Publish
         env:
-          BUCKETS: ${{ secrets.DEV_SCHEMA_S3_BUCKETS }}
-          COMMIT: ${{ steps.schema.outputs.commit }}
-          KEY: ${{ vars.SCHEMA_S3_KEY }}
-        run: tools/publish-schema-s3.sh "$COMMIT" platform.binpb "$KEY" "$BUCKETS"
-
-      # Secrets can't be read in `if:` conditions, so this step reports whether
-      # prod is configured.
-      - name: Check for prod
-        id: prod
-        if: ${{ !cancelled() }}
-        env:
-          BUCKETS: ${{ secrets.PROD_SCHEMA_S3_BUCKETS }}
-        run: echo "enabled=${BUCKETS:+true}" >> "$GITHUB_OUTPUT"
-
-      # Prod is skipped until PROD_SCHEMA_S3_BUCKETS is set. Once it is, prod is
-      # published even if dev failed, so one account's problem doesn't hold
-      # back the other. The run still fails if either did.
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.prod.outputs.enabled == 'true' }}
-        with:
-          aws-region: us-east-2
-          mask-aws-account-id: true
-          role-to-assume: ${{ secrets.PROD_SCHEMA_ROLE_ARN }}
-          role-session-name: motif-proto-schema-s3
-
-      - name: Publish to prod
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.prod.outputs.enabled == 'true' }}
-        env:
-          BUCKETS: ${{ secrets.PROD_SCHEMA_S3_BUCKETS }}
+          BUCKETS: ${{ secrets.SCHEMA_S3_BUCKETS }}
           COMMIT: ${{ steps.schema.outputs.commit }}
           KEY: ${{ vars.SCHEMA_S3_KEY }}
         run: tools/publish-schema-s3.sh "$COMMIT" platform.binpb "$KEY" "$BUCKETS"
