@@ -331,12 +331,14 @@ enum McpApp {
 }
 
 // Origin declared by the writer, independent of the authenticated author.
+// Use the opaque IDs in this declaration only to correlate related changes.
+// They do not identify resources accessible through Motif's public APIs.
 message ChangesetWriteProvenance {
   // A direct edit by Motif AI.
   message Agent {
-    // Public conversation UUID.
+    // Opaque UUID shared by changes in the same conversation.
     bytes conversation_id = 1 [(buf.validate.field).bytes.len = 16];
-    // Logical turn UUID, preserved across retries.
+    // Opaque UUID for the same logical turn across retries.
     bytes turn_id = 2 [(buf.validate.field).bytes.len = 16];
   }
 
@@ -360,7 +362,7 @@ message ChangesetWriteProvenance {
 
   // A Model Context Protocol (MCP) client editing through a model session.
   message Mcp {
-    // Motif model session UUID, shared across calls in this session.
+    // Opaque model session UUID shared by calls in the same MCP session.
     bytes session_id = 1 [(buf.validate.field).bytes.len = 16];
     // Exact MCP clientInfo.name for this call, when known. An empty name
     // or one longer than 128 UTF-8 bytes is ignored without losing the session.
@@ -375,14 +377,15 @@ message ChangesetWriteProvenance {
 
   // A workflow execution, including one launched from a conversation.
   message Workflow {
-    // Workflow definition ID, either a built-in name or a saved workflow's UUID string.
+    // Opaque workflow definition ID shared across runs. The writer supplies
+    // a built-in name or a saved workflow's UUID string.
     string workflow_id = 1 [(buf.validate.field).string = {
       min_len: 1
       max_len: 64
     }];
-    // Execution UUID, preserved across retries and resumed steps.
+    // Opaque execution UUID shared across retries and resumed steps.
     bytes run_id = 2 [(buf.validate.field).bytes.len = 16];
-    // Public conversation UUID when the run belongs to a conversation.
+    // Opaque conversation UUID when the run belongs to a conversation.
     optional bytes conversation_id = 3 [(buf.validate.field).bytes.len = 16];
   }
 
@@ -406,12 +409,14 @@ message ChangesetWriteProvenance {
 }
 
 // The origin recorded for this version. Identifiers do not grant access.
+// Use the opaque IDs in this origin only to correlate related changes.
+// They do not identify resources accessible through Motif's public APIs.
 message ChangesetProvenance {
   // A direct edit by Motif AI.
   message Agent {
-    // Public conversation UUID.
+    // Opaque UUID shared by changes in the same conversation.
     bytes conversation_id = 1 [(buf.validate.field).bytes.len = 16];
-    // Logical turn UUID, preserved across retries.
+    // Opaque UUID for the same logical turn across retries.
     bytes turn_id = 2 [(buf.validate.field).bytes.len = 16];
   }
 
@@ -435,7 +440,7 @@ message ChangesetProvenance {
 
   // A Model Context Protocol (MCP) client editing through a model session.
   message Mcp {
-    // Motif model session UUID, shared across calls in this session.
+    // Opaque model session UUID shared by calls in the same MCP session.
     bytes session_id = 1 [(buf.validate.field).bytes.len = 16];
     // Approved app for this report. Treat absent or unknown values as unnamed.
     optional McpApp app = 2 [(buf.validate.field).enum.not_in = 0];
@@ -449,14 +454,15 @@ message ChangesetProvenance {
 
   // A workflow execution, including one launched from a conversation.
   message Workflow {
-    // Workflow definition ID, either a built-in name or a saved workflow's UUID string.
+    // Opaque workflow definition ID shared across runs. The writer supplies
+    // a built-in name or a saved workflow's UUID string.
     string workflow_id = 1 [(buf.validate.field).string = {
       min_len: 1
       max_len: 64
     }];
-    // Execution UUID, preserved across retries and resumed steps.
+    // Opaque execution UUID shared across retries and resumed steps.
     bytes run_id = 2 [(buf.validate.field).bytes.len = 16];
-    // Public conversation UUID when the run belongs to a conversation.
+    // Opaque conversation UUID when the run belongs to a conversation.
     optional bytes conversation_id = 3 [(buf.validate.field).bytes.len = 16];
   }
 
@@ -1677,6 +1683,9 @@ message HistoryIndexRepeatedEdits {
 // A consecutive run by one author in one conversation, session or workflow
 // execution. The range, times, origin and common semantic facts describe the
 // whole run, including any changesets hidden by the filter.
+//
+// Use the opaque conversation, session and run IDs only to correlate related
+// changes. They do not identify resources accessible through Motif's public APIs.
 message HistoryIndexAttributedEdits {
   option (buf.validate.message).cel = {
     id: "history_index_attributed_edits.version_order"
@@ -1724,13 +1733,13 @@ message HistoryIndexAttributedEdits {
 
   // Shared Motif AI conversation.
   message Agent {
-    // Public conversation UUID.
+    // Opaque UUID shared by changes in the same conversation.
     bytes conversation_id = 1 [(buf.validate.field).bytes.len = 16];
   }
 
   // Shared MCP model session.
   message Mcp {
-    // Motif model session UUID.
+    // Opaque UUID shared by changes in the same MCP model session.
     bytes session_id = 1 [(buf.validate.field).bytes.len = 16];
     // Present only if every version in the entire run resolves to the same
     // recognized app. The app never affects grouping or pagination.
@@ -1739,7 +1748,7 @@ message HistoryIndexAttributedEdits {
 
   // Shared workflow execution.
   message Workflow {
-    // Workflow run UUID.
+    // Opaque UUID shared by changes in the same workflow run.
     bytes run_id = 1 [(buf.validate.field).bytes.len = 16];
   }
 }
