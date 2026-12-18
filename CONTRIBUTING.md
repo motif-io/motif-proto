@@ -271,7 +271,11 @@ that model. The rules for that schema are in
      [Choosing a Component ID](#choosing-a-component-id)).
 
 2. Build the schema from that directory alone, without its imports, which are
-   read from the platform:
+   read from the platform. If the type imports a file the platform doesn't
+   define, such as a helper type from elsewhere, put that file in your checkout
+   too and add a `--path` for its directory, so it's included. Copying the
+   helper message into the type's own package instead avoids a conflict if the
+   platform later adds the same file.
 
    ```sh
    mkdir -p .model-schema
