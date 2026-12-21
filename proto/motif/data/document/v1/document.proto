@@ -74,7 +74,7 @@ message DocumentPages {
   optional motif.data.auxiliary.v1.Source source = 5;
 
   // The render DPI.
-  uint32 dpi = 6 [(buf.validate.field).uint32.gt = 0];
+  optional uint32 dpi = 6 [(buf.validate.field).uint32.gt = 0];
 
   // The location of one page, in one format, within pages.
   message PageIndex {
