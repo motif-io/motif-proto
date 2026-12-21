@@ -198,13 +198,11 @@ for more information about each reference type, and
 [`options.proto`](proto/motif/extension/v1/options.proto) for the full set of
 Motif message and field options.
 
-**References are fixed once merged.** The `MOTIF` breaking rules reject adding a
-field that can carry a reference to an existing component type (or to a
-message it contains), retyping a field so that it can, and changing or removing
-a `DataReference` field's expected type (the
-`MOTIF_DATA_REFERENCE_EXPECTED_TYPE_CHANGED` rule). Decide a component's
-references before it merges; to add one later, or to reference a different
-type, define a new component type.
+**Expected types are fixed once merged.** A reference field can be added to an
+existing component type, or to a message it contains, like any other field. The
+`MOTIF_DATA_REFERENCE_EXPECTED_TYPE_CHANGED` breaking rule rejects changing or
+removing a `DataReference` field's expected type; to reference a different type
+of data, add a new field.
 
 ### Deprecating Message Types and Fields
 
