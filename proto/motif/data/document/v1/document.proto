@@ -102,7 +102,7 @@ message DocumentPages {
     // The page title extracted from the source document. Empty means unnamed.
     string title = 5;
 
-    // The rendered page width in pixels. Optional, when absent 
+    // The rendered page width in pixels. Optional, when absent
     // fall back to the document-level width.
     optional uint32 width = 6 [(buf.validate.field).uint32.gt = 0];
 
