@@ -73,6 +73,9 @@ message DocumentPages {
   // How the pages were generated.
   optional motif.data.auxiliary.v1.Source source = 5;
 
+  // The render DPI.
+  uint32 dpi = 6 [(buf.validate.field).uint32.gt = 0];
+
   // The location of one page, in one format, within pages.
   message PageIndex {
     option (buf.validate.message).cel = {
@@ -95,5 +98,19 @@ message DocumentPages {
     motif.data.core.v1.MimeType file_format = 4 [(buf.validate.field).enum = {
       not_in: [0]
     }];
+
+    // The page title extracted from the source document. Empty means unnamed.
+    string title = 5;
+
+    // The rendered page width in pixels. Optional, when absent 
+    // fall back to the document-level width.
+    optional uint32 width = 6 [(buf.validate.field).uint32.gt = 0];
+
+    // The rendered page height in pixels. Optional, when absent
+    // fall back to the document-level height.
+    optional uint32 height = 7 [(buf.validate.field).uint32.gt = 0];
+
+    // The page file name inside `pages`.
+    optional string filename = 8;
   }
 }
