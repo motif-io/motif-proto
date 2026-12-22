@@ -1,0 +1,43 @@
+// The messages in this file are unstable APIs. Motif makes no guarantees that
+// these messages will continue to be supported.
+
+syntax = "proto3";
+
+package motif.operations.declarations.v1;
+
+import "buf/validate/validate.proto";
+import "motif/operations/declarations/v1/slot_value.proto";
+
+// Input defaults chosen by the length unit of the model an invocation is placed
+// in. Each present value must satisfy the input's slot type and is stored in
+// canonical units, like InputSlotDeclaration.default_value.
+//
+// A placing client picks one value and writes it as a literal binding, so a
+// later change to the model's unit does not change placed invocations. Without
+// an entry for the model's unit, prefer the nearest unit in the same system
+// (metric or imperial), then the nearest in the other system. Evaluation never
+// reads these values; an unbound input uses default_value.
+message PerLengthUnitDefaults {
+  // Default when the model's length unit is millimeters.
+  SlotValue millimeter = 1;
+  // Default when the model's length unit is centimeters.
+  SlotValue centimeter = 2;
+  // Default when the model's length unit is meters.
+  SlotValue meter = 3;
+  // Default when the model's length unit is kilometers.
+  SlotValue kilometer = 4;
+  // Default when the model's length unit is inches.
+  SlotValue inch = 5;
+  // Default when the model's length unit is feet.
+  SlotValue foot = 6;
+  // Default when the model's length unit is yards.
+  SlotValue yard = 7;
+  // Default when the model's length unit is miles.
+  SlotValue mile = 8;
+
+  option (buf.validate.message).cel = {
+    id: "per_length_unit_defaults.not_empty"
+    message: "per-length-unit defaults require at least one unit"
+    expression: "has(this.millimeter) || has(this.centimeter) || has(this.meter) || has(this.kilometer) || has(this.inch) || has(this.foot) || has(this.yard) || has(this.mile)"
+  };
+}

@@ -6,6 +6,7 @@ syntax = "proto3";
 package motif.operations.declarations.v1;
 
 import "buf/validate/validate.proto";
+import "motif/operations/declarations/v1/per_length_unit_defaults.proto";
 import "motif/operations/declarations/v1/slot_type.proto";
 import "motif/operations/declarations/v1/slot_value.proto";
 
@@ -27,4 +28,15 @@ message InputSlotDeclaration {
   // empty literal declares an empty default; it must satisfy slot_type. Bound
   // sources, even when empty, suppress the default rather than append to it.
   SlotValue default_value = 3;
+
+  // Placement defaults by the consuming model's length unit, for example 140 mm
+  // in metric models and 5 1/2 in (0.1397 m) in imperial ones. Requires
+  // default_value, which evaluation still uses for an unbound input.
+  PerLengthUnitDefaults per_length_unit_defaults = 4;
+
+  option (buf.validate.message).cel = {
+    id: "input_slot_declaration.per_length_unit_defaults"
+    message: "per-length-unit defaults require default_value"
+    expression: "!has(this.per_length_unit_defaults) || has(this.default_value)"
+  };
 }
