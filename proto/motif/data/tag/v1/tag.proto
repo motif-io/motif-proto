@@ -97,3 +97,167 @@ message TagTarget {
   // The annotated element. Required.
   motif.extension.v1.EntityReference target = 1 [(buf.validate.field).required = true];
 }
+
+// What a reference marker draws in its host view.
+enum ViewReferenceKind {
+  // Invalid or missing; runtime rejects on load.
+  VIEW_REFERENCE_KIND_UNSPECIFIED = 0;
+  // A boundary with a leader to a callout head. Its geometry is a
+  // ReferenceCalloutShape.
+  VIEW_REFERENCE_KIND_CALLOUT = 1;
+  // A section cut line with a tail bar and a section head. Its geometry is a
+  // ReferenceSectionLine.
+  VIEW_REFERENCE_KIND_SECTION = 2;
+  // An elevation head with one pointer. Its geometry is a
+  // ReferenceElevationMarker.
+  VIEW_REFERENCE_KIND_ELEVATION = 3;
+}
+
+// Marks a view tag as a reference to a view that already exists, instead of
+// the tag that generates its view.
+//
+// The tag's TagTarget names the referenced view, and many references may name
+// the same view. Deleting a reference never deletes its target. The tag is a
+// Member of the view it is drawn in (its host view), not of the model.
+//
+// The tag also carries exactly one geometry component, the one its kind names.
+// A reference without it is not drawn. The geometry is kept in its own
+// component, not a oneof here, so code that reads crops, sections or
+// elevations never picks up a reference by accident.
+message ViewReference {
+  option (motif.extension.v1.message).component = 285;
+
+  // What the marker draws in its host view. Required.
+  ViewReferenceKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Short authored text shown beside the head, such as "SIM", "TYP" or "OPP":
+  // 1 to 16 characters. Unset shows no label; write an empty label as unset.
+  optional string label = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 16
+  }];
+}
+
+// Geometry of a reference callout in its host view: a boundary around the
+// referenced area and a leader to the callout head, which moves independently
+// of the boundary.
+//
+// All coordinates are in the host view's projected 2D space, in model units,
+// like CropRegion. Sits beside ViewReference with kind
+// VIEW_REFERENCE_KIND_CALLOUT.
+message ReferenceCalloutShape {
+  option (motif.extension.v1.message).component = 286;
+
+  // Center of the boundary.
+  motif.data.geometry.v1.Point2 center = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_callout_shape.center"
+      message: "the boundary center must be finite"
+      expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+    }
+  ];
+  // Width and height of the boundary before rotation, both positive.
+  motif.data.geometry.v1.Size2 size = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_callout_shape.size"
+      message: "the boundary width and height must be finite and positive"
+      expression: "[this.width, this.height].all(v, !v.isInf() && v > 0.0)"
+    }
+  ];
+  // Rotation of the boundary about its center, in radians, counterclockwise.
+  // Unset means 0.
+  optional double rotation = 3 [
+    (buf.validate.field).double.finite = true,
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Angle"}
+  ];
+  // Radius of the boundary's rounded corners. 0 draws square corners. A
+  // radius larger than half the shorter side draws as half the shorter side.
+  double corner_radius = 4 [
+    (buf.validate.field).double = {
+      finite: true
+      gte: 0
+    },
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}
+  ];
+  // Position of the callout head.
+  motif.data.geometry.v1.Point2 head_position = 5 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_callout_shape.head_position"
+      message: "the head position must be finite"
+      expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+    }
+  ];
+  // A bend point on the leader between the boundary and the head. Unset draws
+  // a straight leader.
+  motif.data.geometry.v1.Point2 leader_elbow = 6 [(buf.validate.field).cel = {
+    id: "reference_callout_shape.leader_elbow"
+    message: "the leader elbow must be finite"
+    expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+  }];
+}
+
+// The cut line of a section reference marker, in the host view's projected 2D
+// model units. The line runs from the tail at start to the section head at
+// end, and the section looks to the right of that direction, or to the left
+// when flipped. Swapping start and end moves the head to the other end;
+// flipped turns the look direction and leaves the head where it is. The line
+// is independent of the target view's own cut plane and camera.
+message ReferenceSectionLine {
+  option (motif.extension.v1.message).component = 287;
+  option (buf.validate.message).cel = {
+    id: "reference_section_line.length"
+    message: "start and end must differ"
+    expression: "this.start.x != this.end.x || this.start.y != this.end.y"
+  };
+
+  // Tail end of the cut line.
+  motif.data.geometry.v1.Point2 start = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_section_line.start"
+      message: "the line start must be finite"
+      expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+    }
+  ];
+  // Head end of the cut line.
+  motif.data.geometry.v1.Point2 end = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_section_line.end"
+      message: "the line end must be finite"
+      expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+    }
+  ];
+  // Whether the section looks to the left of the line instead of the right.
+  bool flipped = 3;
+}
+
+// The head and pointer of an elevation reference marker, in the host view's
+// projected 2D model units. It is independent of the target view's camera.
+//
+// A marker has one pointer because its tag references one view through its
+// TagTarget. A head that points at several elevations is drawn as one marker
+// per elevation view at the same position.
+message ReferenceElevationMarker {
+  option (motif.extension.v1.message).component = 288;
+
+  // Center of the marker head.
+  motif.data.geometry.v1.Point2 position = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "reference_elevation_marker.position"
+      message: "the head position must be finite"
+      expression: "[this.x, this.y].all(v, !v.isNan() && !v.isInf())"
+    }
+  ];
+  // Direction the pointer looks, in radians, counterclockwise from +X.
+  double direction = 2 [
+    (buf.validate.field).double.finite = true,
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Angle"}
+  ];
+}
