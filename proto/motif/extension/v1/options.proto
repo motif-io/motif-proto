@@ -11,8 +11,15 @@ package motif.extension.v1;
 import "buf/validate/validate.proto";
 import "google/protobuf/descriptor.proto";
 import "google/protobuf/empty.proto";
+import "google/type/date.proto";
 import "motif/extension/v1/quantity.proto";
 import "motif/extension/v1/type.proto";
+
+// Motif file options.
+extend google.protobuf.FileOptions {
+  // Motif options for this file, such as a release train it declares.
+  optional MotifFileOptions file = 1309;
+}
 
 // Motif message options.
 extend google.protobuf.MessageOptions {
@@ -49,6 +56,102 @@ message MotifMessageOptions {
   // Marks an empty message as a quantity kind (such as length or angle) and
   // sets its dimension. See `QuantitySpec`.
   QuantitySpec quantity = 3;
+
+  // This component type's versions after its original definition (version 0),
+  // in ascending order. A type that has never changed declares none.
+  //
+  // Append-only: a published entry never changes. Data written at any earlier
+  // version must stay valid, with the same meaning, at every later version. A
+  // change that cannot meet that defines a new component type instead.
+  repeated ComponentVersion versions = 4;
+}
+
+// One version of a component type after its original definition.
+//
+// Every version must satisfy min_reader <= min_writer <= version, and neither
+// floor may be lower than the previous version's.
+message ComponentVersion {
+  option (buf.validate.message).cel = {
+    id: "component_version.floors_ordered"
+    message: "min_reader <= min_writer <= version is required"
+    expression: "this.min_reader <= this.min_writer && this.min_writer <= this.version"
+  };
+
+  // The version number. Versions are numbered 1, 2, 3, … without gaps.
+  uint32 version = 1 [(buf.validate.field).uint32.gt = 0];
+
+  // The oldest client version that can read data at this version. Always set
+  // explicitly, so a forgotten value fails validation rather than defaulting
+  // to 0, the most permissive value.
+  optional uint32 min_reader = 2 [(buf.validate.field).required = true];
+
+  // The oldest client version that can edit data at this version, provided it
+  // preserves unknown fields: fields it does not know survive its write, at
+  // any depth. Always set explicitly, like `min_reader`.
+  optional uint32 min_writer = 3 [(buf.validate.field).required = true];
+}
+
+// Motif options applied to a file, via `option (motif.extension.v1.file)`.
+message MotifFileOptions {
+  // Declares a release train. Set in one file per train, in the module that
+  // owns the train's package prefix.
+  ReleaseTrain release_train = 1;
+}
+
+// A set of component types released together, identified by a package prefix.
+//
+// A component type belongs to the train with the longest prefix matching its
+// package, so trains can nest. A type no train's prefix matches has no
+// releases. Component types a model defines for its own use belong to no
+// train.
+message ReleaseTrain {
+  // The train's package prefix, which is also its name, such as `motif` or
+  // `thirdparty.acme`.
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+
+  // Published releases, oldest first. Append-only: a release is never removed,
+  // and a published release never changes except to add or postpone its end
+  // of life.
+  repeated Release releases = 2;
+}
+
+// A named, dated set of component versions for one release train.
+message Release {
+  // The release's name, such as `2027.1`. Unique within its train.
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+
+  // The date the release was published.
+  google.type.Date published = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).cel = {
+      id: "release.published.full_date"
+      message: "published must be a full date"
+      expression: "this.year > 0 && this.month > 0 && this.day > 0"
+    }
+  ];
+
+  // The date the release reaches end of life. Unset until it is decided. It
+  // may be added later, or moved later, but never removed or moved earlier,
+  // and it is always after `published`.
+  google.type.Date end_of_life = 3 [(buf.validate.field).cel = {
+    id: "release.end_of_life.full_date"
+    message: "end_of_life must be a full date"
+    expression: "this.year > 0 && this.month > 0 && this.day > 0"
+  }];
+
+  // The released version of each component type above version 0, each type at
+  // most once. Types not listed are at version 0 in this release. A type's
+  // version never decreases from one release to the next.
+  repeated ReleasedComponent components = 4;
+}
+
+// The version of one component type in a release.
+message ReleasedComponent {
+  // The component ID.
+  int32 component = 1;
+
+  // The component version in the release, above 0.
+  uint32 version = 2 [(buf.validate.field).uint32.gt = 0];
 }
 
 // Motif options applied to a field, via `option (motif.extension.v1.field)`.
