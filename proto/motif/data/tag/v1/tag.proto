@@ -170,13 +170,19 @@ message ReferenceCalloutShape {
   ];
   // Rotation of the boundary about its center, in radians, counterclockwise.
   // Unset means 0.
-  optional double rotation = 3 [(buf.validate.field).double.finite = true];
+  optional double rotation = 3 [
+    (buf.validate.field).double.finite = true,
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Angle"}
+  ];
   // Radius of the boundary's rounded corners. 0 draws square corners. A
   // radius larger than half the shorter side draws as half the shorter side.
-  double corner_radius = 4 [(buf.validate.field).double = {
-    finite: true
-    gte: 0
-  }];
+  double corner_radius = 4 [
+    (buf.validate.field).double = {
+      finite: true
+      gte: 0
+    },
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Length"}
+  ];
   // Position of the callout head.
   motif.data.geometry.v1.Point2 head_position = 5 [
     (buf.validate.field).required = true,
@@ -250,5 +256,8 @@ message ReferenceElevationMarker {
     }
   ];
   // Direction the pointer looks, in radians, counterclockwise from +X.
-  double direction = 2 [(buf.validate.field).double.finite = true];
+  double direction = 2 [
+    (buf.validate.field).double.finite = true,
+    (motif.extension.v1.field).quantity = {type: "motif.data.quantity.v1.Angle"}
+  ];
 }
