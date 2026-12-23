@@ -12,11 +12,11 @@ import "motif/operations/declarations/v1/slot_value.proto";
 // in. Each present value must satisfy the input's slot type and is stored in
 // canonical units, like InputSlotDeclaration.default_value.
 //
-// A placing client picks one value and writes it as a literal binding, so a
-// later change to the model's unit does not change placed invocations. Without
-// an entry for the model's unit, prefer the nearest unit in the same system
-// (metric or imperial), then the nearest in the other system. Evaluation never
-// reads these values; an unbound input uses default_value.
+// A placing client binds the value for the model's unit, so a later unit change
+// does not change placed invocations. Without an entry for a unit, use the
+// nearest unit in the same system (metric or imperial), then the nearest in the
+// other. An unbound input uses the value chosen for meters, independent of the
+// model.
 message PerLengthUnitDefaults {
   // Default when the model's length unit is millimeters.
   SlotValue millimeter = 1;
