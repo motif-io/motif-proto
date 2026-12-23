@@ -23,9 +23,18 @@ import "motif/extension/v1/type.proto";
 // A message type_name is its exact, fully qualified protobuf name in the schema
 // registry, without a leading dot. Scalars have no type_name. A type URL's prefix
 // is transport metadata, not part of that logical message identity.
+//
+// A quantity names what a double or float slot measures. It describes values
+// without changing their encoding, which stays in the kind's canonical SI unit.
+// An output may feed an input when either quantity is empty or both are equal.
 message SlotType {
   // Required message/scalar type and cardinality, constrained by the rules below.
   motif.extension.v1.TypeSpec type_spec = 1 [(buf.validate.field).required = true];
+
+  // Full name of a quantity kind, such as `motif.data.quantity.v1.Angle`: a
+  // message marked with `option (motif.extension.v1.message).quantity`. Only
+  // for TYPE_DOUBLE and TYPE_FLOAT slots. Empty means unspecified, not Length.
+  string quantity = 2;
 
   // Validation is local to operation slots.
   option (buf.validate.message).cel = {
@@ -44,5 +53,11 @@ message SlotType {
     id: "slot_type.type_name"
     message: "messages require a fully qualified protobuf name; scalars have no type_name"
     expression: "this.type_spec.kind == 11 ? this.type_spec.type_name.matches('^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z_][A-Za-z0-9_]*)+$') : this.type_spec.type_name == ''"
+  };
+
+  option (buf.validate.message).cel = {
+    id: "slot_type.quantity"
+    message: "a quantity requires a double or float slot and a fully qualified kind name"
+    expression: "this.quantity == '' || (this.type_spec.kind in [1, 2] && this.quantity.matches('^[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z_][A-Za-z0-9_]*)+$'))"
   };
 }
