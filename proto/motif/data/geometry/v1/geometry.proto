@@ -280,3 +280,103 @@ message Box2d {
   // Radians around the "up" axis
   double rotation = 3;
 }
+
+// A circle or circular arc in three-dimensional space. The frame is orthonormal
+// and right-handed: y_axis = z_axis cross x_axis. At angle t in radians,
+// p(t) = origin + radius * (cos(t) * x_axis + sin(t) * y_axis).
+message Circle3 {
+  // Orthonormal source frame; the circle lies in its XY plane.
+  CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  // Positive finite radius in the frame's distance units.
+  double radius = 2 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // Optional active angular interval in radians.
+  Domain domain = 3;
+}
+
+// An ellipse or elliptical arc in the same frame and angular convention as
+// Circle3. X is the major axis: p(t) = origin + major * cos(t) * x_axis
+// + minor * sin(t) * y_axis. Both semi-axis lengths are positive.
+message Ellipse3 {
+  option (buf.validate.message).cel = {
+    id: "ellipse3.radii"
+    message: "ellipse major radius must be at least its minor radius"
+    expression: "this.major >= this.minor"
+  };
+
+  // Orthonormal source frame; X and Y are the major and minor axis directions.
+  CoordinateSystem3 lcs = 1 [(buf.validate.field).required = true];
+  // Positive finite major semi-axis length in the frame's distance units.
+  double major = 2 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // Positive finite minor semi-axis length, no greater than major.
+  double minor = 3 [(buf.validate.field).double = {
+    gt: 0
+    finite: true
+  }];
+  // Optional active angular interval in radians.
+  Domain domain = 4;
+}
+
+// <remove>
+// // A rational B-spline in three-dimensional space. Knots are distinct, strictly
+// // increasing source values, with one positive multiplicity per knot. Degree is
+// // polynomial degree, not order. Empty weights means unit weights; otherwise
+// // there is one positive finite weight per control point.
+// //
+// // Non-periodic bases have sum(multiplicities) = control_points count + degree + 1.
+// // Periodic bases retain their original cyclic control polygon and endpoint knot
+// // multiplicities; do not clamp the basis or duplicate its control points. Their
+// // endpoint multiplicities agree and each is at most degree; the control-point
+// // count equals sum(multiplicities) minus one endpoint multiplicity.
+// // basis_domain retains the finite source basis interval. For a periodic basis,
+// // its length is the period, and domain is an unwrapped active trim in that
+// // parameterization, which may cross the basis seam. An embedding type defines
+// // its allowed trim length and resource bounds.
+// message Nurbs3 {
+//   // Positive polynomial degree of the basis.
+//   uint32 degree = 1 [(buf.validate.field).uint32.gt = 0];
+//   // Source control polygon in the embedding coordinate system and distance units.
+//   repeated Point3 control_points = 2;
+//   // Distinct, finite, strictly increasing source knot values.
+//   repeated double knots = 3 [(buf.validate.field).repeated.items.double.finite = true];
+//   // Positive multiplicity for each knot, in the same order as knots.
+//   repeated uint32 multiplicities = 4 [(buf.validate.field).repeated.items.uint32.gt = 0];
+//   // Positive finite control-point weights; empty means every weight is one.
+//   repeated double weights = 5 [(buf.validate.field).repeated.items.double = {
+//     gt: 0
+//     finite: true
+//   }];
+//   // Whether the retained source basis is periodic, with its cyclic representation.
+//   bool periodic = 6;
+//   // Finite source basis interval; its length is the period for a periodic basis.
+//   Domain basis_domain = 7 [(buf.validate.field).required = true];
+//   // Omitted means the complete basis_domain. Embedding types may require an
+//   // explicit active domain or impose a shorter trim.
+//   Domain domain = 8;
+// }
+// </remove>
+// <add>
+// A NURBS curve in three-dimensional space, using the same order, flat knot
+// vector and weight convention as Nurbs2. Empty weights means unweighted
+// (B-spline). Knot vector length is len(control_points) + order; repeated knot
+// values retain their multiplicity, including unclamped endpoint values.
+// When domain is omitted, the active span is the full knot-derived interval
+// [knots[order-1], knots[len(knots)-order]].
+message Nurbs3 {
+  // Polynomial order (degree + 1).
+  uint32 order = 1;
+  // Control polygon vertices in the embedding coordinate system and units.
+  repeated Point3 control_points = 2;
+  // Non-decreasing full knot vector, with multiplicities represented by repeats.
+  repeated double knots = 3;
+  // Per-control-point weights; empty means all weights are 1 (unweighted).
+  repeated double weights = 4;
+  // Active parametric extent; omit to mean the full knot-derived interval.
+  Domain domain = 5;
+}
+// </add>
