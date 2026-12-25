@@ -19,6 +19,11 @@ enum CurveThroughPointsKind {
   CURVE_THROUGH_POINTS_KIND_ARC = 2;
   // An interpolating NURBS spline through the points.
   CURVE_THROUGH_POINTS_KIND_SPLINE = 3;
+  // A Cubic Bezier segmented curve, read in groups of three after the first point:
+  // anchor, out-handle, in-handle, anchor, out-handle, in-handle, anchor.
+  // Needs 3n + 1 points for n segments. The curve passes through the
+  // anchors; the handles shape it without lying on it.
+  CURVE_THROUGH_POINTS_KIND_BEZIER = 4;
 }
 
 // Which surface parameter an iso curve or curtain grid line holds fixed.
@@ -85,7 +90,7 @@ message CurveThroughPoints {
   }];
 
   // How the points become geometry. Unspecified is rejected; evaluation has no
-  // default kind.
+  // default kind. For KIND_BEZIER the point count must be 3n + 1.
   CurveThroughPointsKind kind = 2 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
