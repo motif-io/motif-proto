@@ -23,6 +23,29 @@ import "motif/extension/v1/options.proto";
 // accept optional provenance for the new version. Omission leaves the source
 // unknown.
 //
+// A caller that loses the response to a write cannot tell whether the write
+// was committed. The writes whose repeat would then fail, or report a conflict
+// with the caller's own first attempt, accept an optional operation_id, an
+// idempotency key: ApplyChangeset, ApplyChangesetStream, RevertToVersion,
+// RevertOneChange, DeleteModel, UndeleteModel, CreateMilestone and
+// UpdateMilestone. ApplyAuxiliary and RemoveMilestone need none, because
+// repeating them succeeds.
+//
+// To use one, generate a random UUID for each write and send the same ID, with
+// the same request, on every attempt:
+// - If an earlier attempt was committed, the call returns its original result
+//   and writes nothing, even if the model has changed or been deleted since.
+// - If no earlier attempt was committed, the call is handled as a new write.
+//   Failed and rejected attempts are not remembered.
+// - If the ID was committed with a different request or by a different user,
+//   the call returns FAILED_PRECONDITION with ErrorInfo reason
+//   OPERATION_MISMATCH (domain persistence.motif.io), and writes nothing.
+//
+// Operation IDs are scoped to a model and kept for as long as the model is.
+// An ID that is not 16 bytes, or is all zeros, returns INVALID_ARGUMENT. A
+// server that predates operation_id ignores it, so a repeat sent to one is
+// handled as a new write.
+//
 // buf:lint:ignore SERVICE_SUFFIX
 service Persistence {
   // Deletes a model and its entities. Returns the deleted model id.
@@ -214,6 +237,9 @@ message Entity {
 message DeleteModelRequest {
   // Target model id. Globally unique across projects.
   bytes model_id = 1;
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 2;
 }
 
 // Confirms which model was deleted.
@@ -226,6 +252,9 @@ message DeleteModelResponse {
 message UndeleteModelRequest {
   // Target model id. Globally unique across projects.
   bytes model_id = 1;
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 2;
 }
 
 // Confirms which model was undeleted.
@@ -516,6 +545,11 @@ message Changeset {
 
   // Optional origin of the entire changeset, including derived changes.
   ChangesetWriteProvenance provenance = 9;
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  // derived_changes is not compared when an ID is reused, because it is computed
+  // again on each attempt.
+  optional bytes operation_id = 10;
 }
 
 // Requests changeset history for a model. Default: newest first.
@@ -845,6 +879,11 @@ message ChangesetStream {
 
     // Optional origin shared by every batch in this stream.
     ChangesetWriteProvenance provenance = 4;
+
+    // Optional idempotency key, a 16-byte UUID. See the service description.
+    // How the changes are split into batches, and derived_changes, are not
+    // compared when an ID is reused.
+    optional bytes operation_id = 5;
   }
 
   // One ordered batch in a streamed changeset.
@@ -931,6 +970,9 @@ message RevertToVersionRequest {
 
   // Optional origin of the new version, independent of the restored version.
   ChangesetWriteProvenance provenance = 4;
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 5;
 }
 
 // Identifies the version created by a revert.
@@ -962,6 +1004,9 @@ message RevertOneChangeRequest {
 
   // Optional origin of the reversal. Preserve it whichever write path is used.
   ChangesetWriteProvenance provenance = 6;
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 7;
 }
 
 // Result of attempting to reverse one changeset version.
@@ -1940,6 +1985,9 @@ message CreateMilestoneRequest {
     defined_only: true
     not_in: [0]
   }];
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 6 [(buf.validate.field).bytes.len = 16];
 }
 
 // The created milestone.
@@ -2026,6 +2074,9 @@ message UpdateMilestoneRequest {
   // A model version to move the milestone to. Must not be higher than the
   // model's current version.
   optional int32 target_version = 6 [(buf.validate.field).int32.gt = 0];
+
+  // Optional idempotency key, a 16-byte UUID. See the service description.
+  optional bytes operation_id = 7 [(buf.validate.field).bytes.len = 16];
 }
 
 // The milestone after an update.
