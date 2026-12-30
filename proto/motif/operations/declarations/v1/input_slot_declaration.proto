@@ -6,6 +6,7 @@ syntax = "proto3";
 package motif.operations.declarations.v1;
 
 import "buf/validate/validate.proto";
+import "motif/operations/declarations/v1/per_length_unit_defaults.proto";
 import "motif/operations/declarations/v1/slot_type.proto";
 import "motif/operations/declarations/v1/slot_value.proto";
 
@@ -23,8 +24,15 @@ message InputSlotDeclaration {
   SlotType slot_type = 2 [(buf.validate.field).required = true];
 
   // Value used when no binding targets this input, including during standalone
-  // evaluation of a graph definition. Omit to declare no default. A present
-  // empty literal declares an empty default; it must satisfy slot_type. Bound
-  // sources, even when empty, suppress the default rather than append to it.
-  SlotValue default_value = 3;
+  // evaluation of a graph definition. Omit to declare no default.
+  oneof default_type {
+    // A present empty literal declares an empty default; it must satisfy
+    // slot_type. Bound sources, even when empty, suppress the default rather
+    // than append to it.
+    SlotValue default_value = 3;
+
+    // Defaults by length unit, for example 140 mm in metric models and
+    // 5 1/2 in (0.1397 m) in imperial ones.
+    PerLengthUnitDefaults per_length_unit_defaults = 4;
+  }
 }
